@@ -250,3 +250,8 @@
 |||oiss_ssa_vehaud_etc_nancy|
 |||oiss_ssa_vehaud_etc_ocean|
 |||oiss_ssa_vehaud_etc_paul|
+|US electronic sirens by Easzy (CC BY 4.0), included in Blaze LVC|||
+|dlc_serversideaudio/blaze_us_electronic|blaze_us_electronic_soundset|blaze_us_electronic_wail|
+|||blaze_us_electronic_yelp|
+|||blaze_us_electronic_hilo|
+|||blaze_us_electronic_phaser|

@@ -3,7 +3,7 @@ game 'gta5'
 lua54 'yes'
 
 name 'blaze_lvc'
-author 'Blaze (based on Luxart Vehicle Control by Lt.Caine, Faction and TrevorBarns; siren audio by july.exe (julygee), packaged by OISS)'
+author 'Blaze (based on Luxart Vehicle Control by Lt.Caine, Faction and TrevorBarns; siren audio by july.exe (julygee), packaged by OISS; US electronic sirens by Easzy, CC BY 4.0)'
 description 'Blaze LVC: siren / emergency light controller with built-in server-sided sirens, synced for every player.'
 version '1.0.5'
 license 'GPL-3.0'
@@ -32,10 +32,16 @@ files {
 	'dlc_serversideaudio/oiss_ssa_vehaud_fib_new.awc',
 	'data/serversideaudio_sounds.dat54.nametable',
 	'data/serversideaudio_sounds.dat54.rel',
+
+	-- US electronic sirens by Easzy (CC BY 4.0)
+	'dlc_serversideaudio/blaze_us_electronic.awc',
+	'data/blaze_sirens_sounds.dat54.nametable',
+	'data/blaze_sirens_sounds.dat54.rel',
 }
 
 data_file 'AUDIO_WAVEPACK' 'dlc_serversideaudio'
 data_file 'AUDIO_SOUNDDATA' 'data/serversideaudio_sounds.dat'
+data_file 'AUDIO_SOUNDDATA' 'data/blaze_sirens_sounds.dat'
 
 shared_scripts {
 	'@ox_lib/init.lua',

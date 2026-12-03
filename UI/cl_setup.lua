@@ -65,12 +65,12 @@ local function ToneNames(ids)
 	return table.concat(names, ', ')
 end
 
---- 'LSPD sounds' / 'GTA sounds', from the tone's sound set
+--- 'LSPD sounds' / 'US ELECTRONIC sounds' / 'GTA sounds', from the tone's sound set
 local function ToneOrigin(id)
 	local tone = SIRENS[id]
-	local set = tone and type(tone.Ref) == 'string' and tone.Ref or ''
-	local dept = set:upper():match('VEHAUD_(%u+)_')
-	return (dept or 'GTA') .. ' sounds'
+	local set = (tone and type(tone.Ref) == 'string' and tone.Ref or ''):upper()
+	local dept = set:match('VEHAUD_(%u+)_') or set:match('^BLAZE_(.+)_SOUNDSET$')
+	return (dept and dept:gsub('_', ' ') or 'GTA') .. ' sounds'
 end
 
 --- 'in packs: lspd, sheriff' (config.lua packs that already use the tone)

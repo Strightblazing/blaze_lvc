@@ -41,7 +41,8 @@ Config.Vehicles = {
 
 ## Using your own siren sound
 
-The included audio has 30 siren sounds in 5 files (LSPD, LSSD, BCSO, SAHP and FIB, 6 each), and all of them are
+The included audio has 30 siren sounds in 5 files (LSPD, LSSD, BCSO, SAHP and FIB, 6 each), plus 4 US electronic
+sirens (`US-WAIL`, `US-YELP`, `US-HILO`, `US-PHASER`, used by the `us_electronic` pack), and all of them are
 already in `Config.Tones`. To use a sound of your own, swap it in place of one you don't use:
 
 1. Get [OpenIV](https://openiv.com) and turn on **Edit mode**.
@@ -138,4 +139,13 @@ Faction (ELS clicks) and TrevorBarns. Siren audio by **july.exe** (julygee), pac
 [Server Sided Sounds and Sirens](https://github.com/fk-1997/Server-Sided-Sounds-and-Sirens) by OISS
 (`IDTABLE.md` lists every sound name in the full SSSirens pack; Blaze LVC includes the five `_new` sets). Locale helper from QBCore (GPL-3.0).
 
-Blaze LVC is released under GPL-3.0, like LVC.
+US electronic sirens (`dlc_serversideaudio/blaze_us_electronic.awc`) by **Easzy**, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from the Freesound pack
+[Emergency sirens: France, Germany, USA](https://freesound.org/people/Easzy/packs/46857/):
+[wail](https://freesound.org/people/Easzy/sounds/883020/), [yelp](https://freesound.org/people/Easzy/sounds/883022/),
+[hi-lo](https://freesound.org/people/Easzy/sounds/883016/) and [phaser](https://freesound.org/people/Easzy/sounds/883018/).
+Changes: converted to 44.1 kHz 16-bit and raised in level (with a limiter) to match the other sirens. Easzy built
+them from a recording by Joseph Sardin ([BigSoundBank](https://bigsoundbank.com), CC0), credited as a courtesy.
+These four sounds stay under CC BY 4.0, not GPL-3.0.
+
+Blaze LVC is released under GPL-3.0, like LVC (the Easzy siren sounds above keep their CC BY 4.0 licence).

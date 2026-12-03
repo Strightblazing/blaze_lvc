@@ -257,6 +257,12 @@ Config.Tones = {
     { name = 'CGOLD-PRIORITY', sound = 'OISS_SSA_VEHAUD_FIB_NEW_SIREN_CHARLES', set = 'OISS_SSA_VEHAUD_FIB_NEW_SOUNDSET' },
     { name = 'CGOLD-SWEEP',    sound = 'OISS_SSA_VEHAUD_FIB_NEW_SIREN_DAVID',   set = 'OISS_SSA_VEHAUD_FIB_NEW_SOUNDSET' },
     { name = 'CGOLD-SWEEP3',   sound = 'OISS_SSA_VEHAUD_FIB_NEW_SIREN_EDWARD',  set = 'OISS_SSA_VEHAUD_FIB_NEW_SOUNDSET' },
+
+    -- Server-sided: US electronic bank (Easzy, CC BY 4.0)
+    { name = 'US-WAIL',   sound = 'BLAZE_US_ELECTRONIC_WAIL',   set = 'BLAZE_US_ELECTRONIC_SOUNDSET' },
+    { name = 'US-YELP',   sound = 'BLAZE_US_ELECTRONIC_YELP',   set = 'BLAZE_US_ELECTRONIC_SOUNDSET' },
+    { name = 'US-HILO',   sound = 'BLAZE_US_ELECTRONIC_HILO',   set = 'BLAZE_US_ELECTRONIC_SOUNDSET' },
+    { name = 'US-PHASER', sound = 'BLAZE_US_ELECTRONIC_PHASER', set = 'BLAZE_US_ELECTRONIC_SOUNDSET' },
 }
 
 ---------------------------------------------------------------------------------------------------
@@ -275,6 +281,7 @@ Config.SirenPacks = {
     fire_truck = { 'CGOLD-HORN', 'CGOLD-WAIL', 'TMD-WAIL', 'CGOLD-YELP', 'CGOLD-PRIORITY', 'CGOLD-SWEEP' },
     fire_old   = { 'FS-HORN', 'TMD-WAIL', 'CGOLD-YELP', 'TMD-ULTRA HI-LO', 'TMD-SWEEP' },
     ems        = { 'TMD-HORN', 'TMD-WAIL', 'TMD-YELP', 'TMD-ULTRA HI-LO', 'CGOLD-SWEEP', 'TMD-SWEEP' },
+    us_electronic = { '295-HORN', 'US-WAIL', 'US-YELP', 'US-PHASER', 'US-HILO' },
 }
 
 ---------------------------------------------------------------------------------------------------
@@ -310,4 +317,5 @@ Config.AudioBanks = {
     'DLC_SERVERSIDEAUDIO\\OISS_SSA_VEHAUD_BCSO_NEW',
     'DLC_SERVERSIDEAUDIO\\OISS_SSA_VEHAUD_SAHP_NEW',
     'DLC_SERVERSIDEAUDIO\\OISS_SSA_VEHAUD_FIB_NEW',
+    'DLC_SERVERSIDEAUDIO\\BLAZE_US_ELECTRONIC',
 }
