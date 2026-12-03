@@ -87,7 +87,7 @@ local function TonePacks(id)
 	return #used > 0 and ('in packs: ' .. table.concat(used, ', ')) or 'not in a pack yet'
 end
 
-local OpenSetup, OpenBuilder, OpenOrder
+local OpenSetup, OpenBuilder, OpenOrder, OpenStartFrom
 
 local function OpenTones(vehicle)
 	local options = { }
@@ -201,6 +201,52 @@ OpenOrder = function(vehicle, model, label)
 	BLVC_UI.Context({ id = 'blvc_setup_order', title = 'Change the order', menu = 'blvc_setup_build', onExit = StopPreview, options = options })
 end
 
+--- Pick an existing pack (config.lua or built in game) to start from, with previews
+OpenStartFrom = function(vehicle, model, label)
+	local options = { }
+	for _, pack in ipairs(BLVC_PACK_LIST) do
+		options[#options + 1] = {
+			title = pack.custom and ('%s  (built in game)'):format(pack.name) or pack.name,
+			description = ToneNames(pack.tones),
+			icon = pack.custom and 'wand-magic-sparkles' or 'list',
+			arrow = true,
+			onSelect = function()
+				local opts = {
+					{
+						title = 'Start from this pack',
+						description = #draft.tones > 0 and 'Replaces the tones in the builder with these' or 'Copies its tones into the builder',
+						icon = 'copy',
+						onSelect = function()
+							StopPreview()
+							draft = { name = nil, tones = CopyList(pack.tones), from = pack.name }
+							OpenBuilder(vehicle, model, label)
+						end,
+					},
+					{
+						title = 'Play the pack in order', icon = 'play',
+						onSelect = function()
+							PreviewInOrder(vehicle, pack.tones)
+							BLVC_UI.ShowContext('blvc_setup_from_pack')
+						end,
+					},
+				}
+				for i, id in ipairs(pack.tones) do
+					opts[#opts + 1] = {
+						title = ('Preview %s%s'):format(i == 1 and 'horn: ' or '', ToneName(id)),
+						icon = 'volume-high',
+						onSelect = function()
+							Preview(vehicle, id)
+							BLVC_UI.ShowContext('blvc_setup_from_pack')
+						end,
+					}
+				end
+				BLVC_UI.Context({ id = 'blvc_setup_from_pack', title = ('Pack "%s"'):format(pack.name), menu = 'blvc_setup_from', onExit = StopPreview, options = opts })
+			end,
+		}
+	end
+	BLVC_UI.Context({ id = 'blvc_setup_from', title = 'Start from an existing pack', menu = 'blvc_setup_build', onExit = StopPreview, options = options })
+end
+
 OpenBuilder = function(vehicle, model, label)
 	local count = #draft.tones
 	local ready = draft.name ~= nil and count >= 2
@@ -232,6 +278,11 @@ OpenBuilder = function(vehicle, model, label)
 					end
 					OpenBuilder(vehicle, model, label)
 				end,
+			},
+			{
+				title = 'Start from an existing pack', description = 'Copy a pack (e.g. lspd), then change its order or tones',
+				icon = 'copy', arrow = true,
+				onSelect = function() OpenStartFrom(vehicle, model, label) end,
 			},
 			{
 				title = count == 0 and 'Add the air horn' or ('Add siren %d'):format(count),
@@ -334,15 +385,6 @@ local function OpenPacks(vehicle, model, label)
 						end,
 					}
 				end
-				opts[#opts + 1] = {
-					title = 'Start a new pack from this one', description = 'Copies its tones into the builder: change the order, add or remove tones, give it a new name',
-					icon = 'copy', arrow = true,
-					onSelect = function()
-						StopPreview()
-						draft = { name = nil, tones = CopyList(pack.tones), from = pack.name }
-						OpenBuilder(vehicle, model, label)
-					end,
-				}
 				if pack.custom then
 					opts[#opts + 1] = {
 						title = 'Edit this pack', description = 'Change its tones or their order', icon = 'pen', arrow = true,
