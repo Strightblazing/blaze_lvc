@@ -101,7 +101,7 @@ Set `Config.Debug = true`, or switch it live with `/lvcdebug` (in game, prints t
 | Feature | Config | Default |
 | --- | --- | --- |
 | NPC traffic pulls to the right for a running siren; cross traffic stops | `Config.PullOver` | on |
-| In-game siren setup: `/lvcsetup` in a vehicle, preview packs and tones, assign a pack, no restart | `Config.Setup` | on (admins) |
+| In-game siren setup: `/lvcsetup` in a vehicle, preview packs and tones, assign a pack, build your own pack, no restart | `Config.Setup` | on (admins) |
 | Light stages: `J` cycles stages that switch vehicle extras | `Config.LightStages` | off |
 | Quieter siren inside the cab (experimental) | `Config.CabVolume` | off |
 | Duty blips for on-duty police / sheriff / EMS / fire (qbx_core, qb-core, es_extended) | `Config.DutyBlips` | off |
@@ -110,6 +110,12 @@ Set `Config.Debug = true`, or switch it live with `/lvcdebug` (in game, prints t
 
 `/lvcsetup` needs an ace, e.g. `add_ace group.admin command.lvcsetup allow` in `server.cfg`. Assignments made in
 game are saved to `saved_assignments.json` and win over `Config.Vehicles`.
+
+**Build your own siren pack** in `/lvcsetup` > *Build a siren pack*: name it, then add tones one by one from every
+tone in the game (any department, each one shows whose sounds it is and which packs use it). Preview a tone before
+adding it. The first tone is the air horn, the rest are the sirens in the order you add them. Play the pack in order,
+then save it, or save and use it for the vehicle you sit in. Packs built in game are saved to `saved_packs.json`,
+show up under *Choose a siren pack*, and can be edited or deleted there.
 
 ## Other resources
 

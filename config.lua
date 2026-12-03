@@ -114,9 +114,10 @@ Config.PullOver = {
 }
 
 ---------------------------------------------------------------------------------------------------
--- IN-GAME SIREN SETUP (admins): sit in a vehicle, type the command, preview tones, pick a siren pack.
---   Saved to saved_assignments.json and applied to everyone at once, no restart. These override
---   Config.Vehicles. Who can use it: anyone with the ace "command.<command>" (admins on most servers),
+-- IN-GAME SIREN SETUP (admins): sit in a vehicle, type the command, preview tones, pick a siren pack,
+--   or build your own pack from any tones in the order you want (first tone = air horn).
+--   Saved to saved_assignments.json / saved_packs.json and applied to everyone at once, no restart.
+--   These override Config.Vehicles. Who can use it: anyone with the ace "command.<command>" (admins on most servers),
 --   e.g.  add_ace group.admin command.lvcsetup allow
 ---------------------------------------------------------------------------------------------------
 Config.Setup = {

@@ -102,19 +102,60 @@ end
 --- Assignments saved with the in-game setup menu: { ['<model hash>'] = { pack = 'ems', label = 'AMBULANCE' } }.
 --- Stored as '@<hash>' keys, which UTIL:GetProfileFromTable matches before anything from config.lua.
 local BASE_ASSIGNMENTS = SIREN_ASSIGNMENTS
+local last_saved_assignments = {}
 
 function BlazeLVC_ApplySavedAssignments(saved)
+    last_saved_assignments = saved or {}
     local merged = {}
     for k, v in pairs(BASE_ASSIGNMENTS) do
         merged[k] = v
     end
-    for hash, entry in pairs(saved or {}) do
-        local ids = type(entry) == 'table' and packs[tostring(entry.pack):lower()]
+    for hash, entry in pairs(last_saved_assignments) do
+        local ids = type(entry) == 'table' and BLVC_PACKS[tostring(entry.pack):lower()]
         if ids then
             merged['@' .. tostring(hash)] = ids
         end
     end
     SIREN_ASSIGNMENTS = merged
+end
+
+--- Packs built with the in-game setup menu: { ['pack name'] = { 'TONE NAME', ... } } (first tone = air horn).
+--- Tone names, not numbers, so the packs survive tones being added to Config.Tones.
+--- They can't reuse a config.lua pack name. Re-applies the saved assignments, which may use them.
+CONFIG_PACKS = packs
+BLVC_CUSTOM_PACKS = {}
+
+function BlazeLVC_ToneId(value)
+    return toneId(value)
+end
+
+function BlazeLVC_ApplySavedPacks(saved)
+    local merged, custom = {}, {}
+    for name, ids in pairs(CONFIG_PACKS) do
+        merged[name] = ids
+    end
+    for name, list in pairs(saved or {}) do
+        local key = tostring(name):lower()
+        if not CONFIG_PACKS[key] and type(list) == 'table' then
+            local ids = {}
+            for _, tone in ipairs(list) do
+                local id = toneId(tone)
+                if id then ids[#ids + 1] = id end
+            end
+            if #ids >= 2 then
+                merged[key] = ids
+                custom[key] = true
+            end
+        end
+    end
+    BLVC_PACKS = merged
+    BLVC_CUSTOM_PACKS = custom
+    BLVC_PACK_LIST = {}
+    for name, ids in pairs(merged) do
+        BLVC_PACK_LIST[#BLVC_PACK_LIST + 1] = { name = name, tones = ids, custom = custom[name] == true }
+    end
+    table.sort(BLVC_PACK_LIST, function(a, b) return a.name < b.name end)
+    BlazeLVC_ApplySavedAssignments(last_saved_assignments)
 end
 
 ---------------------------------------------------------------------------------------------------
