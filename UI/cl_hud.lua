@@ -296,13 +296,21 @@ RegisterNUICallback( 'hud:setMoveState', function(data, cb)
 end )
 
 ------------------------------------------------
---On screen GTA V notification
+--On screen notification, through ox_lib (or Wasabi UIKit, Config.UI) instead of GTA's feed.
+--	GTA colour codes pick the type: red = warning, green = success, anything else = info.
+--	The same text updates the notification already showing instead of stacking a new one.
 function HUD:ShowNotification(text, override)
 	override = override or false
 	if debug_mode or override then
-		SetNotificationTextEntry('STRING')
-		AddTextComponentString(text)
-		DrawNotification(false, true)
+		text = tostring(text)
+		local kind = 'info'
+		if text:find('~r~', 1, true) then
+			kind = 'warning'
+		elseif text:find('~g~', 1, true) then
+			kind = 'success'
+		end
+		local clean = text:gsub('~n~', ' '):gsub('~%a~', ''):gsub('^%s+', ''):gsub('%s+$', '')
+		BLVC_UI.Notify({ id = 'blvc_' .. clean, title = 'Blaze LVC', description = clean, type = kind, icon = 'bullhorn' })
 	end
 end
 
