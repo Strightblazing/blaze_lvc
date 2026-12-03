@@ -117,8 +117,11 @@ local function CopyList(list)
 	return out
 end
 
-local function OpenTonePicker(vehicle, model, label)
-	local slot = #draft.tones + 1
+--- replace = index of a tone to swap out (nil = add a new tone at the end)
+local function OpenTonePicker(vehicle, model, label, replace)
+	local slot = replace or (#draft.tones + 1)
+	local slot_name = slot == 1 and 'the air horn' or ('siren %d'):format(slot - 1)
+	local back = replace and 'blvc_setup_order' or 'blvc_setup_build'
 	local options = { }
 	for id, tone in ipairs(SIRENS) do
 		options[#options + 1] = {
@@ -141,13 +144,19 @@ local function OpenTonePicker(vehicle, model, label)
 							end,
 						},
 						{
-							title = slot == 1 and 'Add as the air horn' or ('Add as siren %d'):format(slot - 1),
-							description = slot == 1 and 'The first tone of a pack is the air horn (E)' or 'Sirens play in the order you add them (R cycles, 1-0 jump)',
-							icon = 'plus',
+							title = replace and ('Use it as %s'):format(slot_name) or ('Add as %s'):format(slot_name),
+							description = replace and ('Replaces %s'):format(ToneName(draft.tones[replace]))
+								or (slot == 1 and 'The first tone of a pack is the air horn (E)' or 'Sirens play in the order you add them (R cycles, 1-0 jump)'),
+							icon = replace and 'right-left' or 'plus',
 							onSelect = function()
 								StopPreview()
-								draft.tones[#draft.tones + 1] = id
-								OpenBuilder(vehicle, model, label)
+								if replace then
+									draft.tones[replace] = id
+									OpenOrder(vehicle, model, label)
+								else
+									draft.tones[#draft.tones + 1] = id
+									OpenBuilder(vehicle, model, label)
+								end
 							end,
 						},
 					},
@@ -157,14 +166,14 @@ local function OpenTonePicker(vehicle, model, label)
 	end
 	BLVC_UI.Context({
 		id = 'blvc_setup_pick',
-		title = slot == 1 and 'Pick the air horn' or ('Pick siren %d'):format(slot - 1),
-		menu = 'blvc_setup_build',
+		title = replace and ('Swap %s'):format(slot_name) or ('Pick %s'):format(slot_name),
+		menu = back,
 		onExit = StopPreview,
 		options = options,
 	})
 end
 
---- Pick a tone, then move it up / down or remove it
+--- Pick a tone, then swap it for another sound, move it up / down or remove it
 OpenOrder = function(vehicle, model, label)
 	local options = { }
 	for i, id in ipairs(draft.tones) do
@@ -184,6 +193,10 @@ OpenOrder = function(vehicle, model, label)
 					onExit = StopPreview,
 					options = {
 						{ title = 'Preview', icon = 'play', onSelect = function() Preview(vehicle, id) BLVC_UI.ShowContext('blvc_setup_order_tone') end },
+						{
+							title = 'Swap for another sound', description = 'Pick a different tone for this spot', icon = 'right-left', arrow = true,
+							onSelect = function() StopPreview() OpenTonePicker(vehicle, model, label, i) end,
+						},
 						{ title = 'Move up', description = i == 2 and 'Becomes the air horn' or nil, icon = 'arrow-up', disabled = i == 1, onSelect = function() Move(i - 1) end },
 						{ title = 'Move down', description = i == 1 and 'The next tone becomes the air horn' or nil, icon = 'arrow-down', disabled = i == #draft.tones, onSelect = function() Move(i + 1) end },
 						{
@@ -198,7 +211,7 @@ OpenOrder = function(vehicle, model, label)
 			end,
 		}
 	end
-	BLVC_UI.Context({ id = 'blvc_setup_order', title = 'Change the order', menu = 'blvc_setup_build', onExit = StopPreview, options = options })
+	BLVC_UI.Context({ id = 'blvc_setup_order', title = 'Edit the tones', menu = 'blvc_setup_build', onExit = StopPreview, options = options })
 end
 
 --- Pick an existing pack (config.lua or built in game) to start from, with previews
@@ -292,8 +305,8 @@ OpenBuilder = function(vehicle, model, label)
 				onSelect = function() OpenTonePicker(vehicle, model, label) end,
 			},
 			{
-				title = 'Change the order', description = 'Move a tone up or down, or remove it',
-				icon = 'arrow-down-up-across-line', arrow = true,
+				title = 'Edit the tones', description = 'Swap a tone for another sound, move it up or down, or remove it',
+				icon = 'sliders', arrow = true,
 				disabled = count == 0,
 				onSelect = function() OpenOrder(vehicle, model, label) end,
 			},

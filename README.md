@@ -118,8 +118,8 @@ then save it, or save and use it for the vehicle you sit in. Packs built in game
 show up under *Choose a siren pack*, and can be edited or deleted there.
 
 To tweak an existing pack (even one from `config.lua`, like `lspd`), pick *Start from an existing pack* in the builder.
-Preview the packs there, then *Start from this pack* copies its tones in, where *Change the order* moves any tone up
-or down or removes it. Give it a new name and save.
+Preview the packs there, then *Start from this pack* copies its tones in. Under *Edit the tones*, pick any tone to
+*Swap for another sound* (same list, with previews), move it up or down, or remove it. Give it a new name and save.
 
 ## Other resources
 
