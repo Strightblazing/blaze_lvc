@@ -117,6 +117,10 @@ adding it. The first tone is the air horn, the rest are the sirens in the order 
 then save it, or save and use it for the vehicle you sit in. Packs built in game are saved to `saved_packs.json`,
 show up under *Choose a siren pack*, and can be edited or deleted there.
 
+To tweak an existing pack (even one from `config.lua`, like `lspd`), open it under *Choose a siren pack* and pick
+*Start a new pack from this one*: its tones are copied into the builder, where *Change the order* moves any tone up
+or down or removes it. Give it a new name and save.
+
 ## Other resources
 
 - `exports.blaze_lvc:SetHudHidden(true|false)` hides the siren box for a while (e.g. while customising a vehicle).

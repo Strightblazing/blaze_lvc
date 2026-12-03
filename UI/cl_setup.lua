@@ -87,7 +87,7 @@ local function TonePacks(id)
 	return #used > 0 and ('in packs: ' .. table.concat(used, ', ')) or 'not in a pack yet'
 end
 
-local OpenSetup, OpenBuilder
+local OpenSetup, OpenBuilder, OpenOrder
 
 local function OpenTones(vehicle)
 	local options = { }
@@ -164,6 +164,43 @@ local function OpenTonePicker(vehicle, model, label)
 	})
 end
 
+--- Pick a tone, then move it up / down or remove it
+OpenOrder = function(vehicle, model, label)
+	local options = { }
+	for i, id in ipairs(draft.tones) do
+		options[#options + 1] = {
+			title = ('%d. %s%s'):format(i, i == 1 and 'horn: ' or '', ToneName(id)),
+			description = i == 1 and 'Air horn (E)' or ('Siren %d (R cycles, key %d)'):format(i - 1, (i - 1) % 10),
+			icon = 'grip-lines', arrow = true,
+			onSelect = function()
+				local function Move(to)
+					draft.tones[i], draft.tones[to] = draft.tones[to], draft.tones[i]
+					OpenOrder(vehicle, model, label)
+				end
+				BLVC_UI.Context({
+					id = 'blvc_setup_order_tone',
+					title = ToneName(id),
+					menu = 'blvc_setup_order',
+					onExit = StopPreview,
+					options = {
+						{ title = 'Preview', icon = 'play', onSelect = function() Preview(vehicle, id) BLVC_UI.ShowContext('blvc_setup_order_tone') end },
+						{ title = 'Move up', description = i == 2 and 'Becomes the air horn' or nil, icon = 'arrow-up', disabled = i == 1, onSelect = function() Move(i - 1) end },
+						{ title = 'Move down', description = i == 1 and 'The next tone becomes the air horn' or nil, icon = 'arrow-down', disabled = i == #draft.tones, onSelect = function() Move(i + 1) end },
+						{
+							title = 'Remove', icon = 'trash',
+							onSelect = function()
+								table.remove(draft.tones, i)
+								if #draft.tones > 0 then OpenOrder(vehicle, model, label) else OpenBuilder(vehicle, model, label) end
+							end,
+						},
+					},
+				})
+			end,
+		}
+	end
+	BLVC_UI.Context({ id = 'blvc_setup_order', title = 'Change the order', menu = 'blvc_setup_build', onExit = StopPreview, options = options })
+end
+
 OpenBuilder = function(vehicle, model, label)
 	local count = #draft.tones
 	local ready = draft.name ~= nil and count >= 2
@@ -171,7 +208,7 @@ OpenBuilder = function(vehicle, model, label)
 
 	BLVC_UI.Context({
 		id = 'blvc_setup_build',
-		title = draft.editing and ('Edit pack "%s"'):format(draft.name) or 'Build a siren pack',
+		title = draft.editing and ('Edit pack "%s"'):format(draft.name) or (draft.from and ('New pack from "%s"'):format(draft.from)) or 'Build a siren pack',
 		menu = 'blvc_setup',
 		onExit = StopPreview,
 		options = {
@@ -202,6 +239,12 @@ OpenBuilder = function(vehicle, model, label)
 				icon = 'plus', arrow = true,
 				disabled = count >= MAX_TONES,
 				onSelect = function() OpenTonePicker(vehicle, model, label) end,
+			},
+			{
+				title = 'Change the order', description = 'Move a tone up or down, or remove it',
+				icon = 'arrow-down-up-across-line', arrow = true,
+				disabled = count == 0,
+				onSelect = function() OpenOrder(vehicle, model, label) end,
 			},
 			{
 				title = 'Remove the last tone',
@@ -291,6 +334,15 @@ local function OpenPacks(vehicle, model, label)
 						end,
 					}
 				end
+				opts[#opts + 1] = {
+					title = 'Start a new pack from this one', description = 'Copies its tones into the builder: change the order, add or remove tones, give it a new name',
+					icon = 'copy', arrow = true,
+					onSelect = function()
+						StopPreview()
+						draft = { name = nil, tones = CopyList(pack.tones), from = pack.name }
+						OpenBuilder(vehicle, model, label)
+					end,
+				}
 				if pack.custom then
 					opts[#opts + 1] = {
 						title = 'Edit this pack', description = 'Change its tones or their order', icon = 'pen', arrow = true,
