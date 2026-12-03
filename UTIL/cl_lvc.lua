@@ -27,6 +27,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 --GLOBAL VARIABLES used in cl_ragemenu, UTILs, and plug-ins.
 --	GENERAL VARIABLES
 key_lock = false
+
+--	Emergency lights on? Always true / false (GTA's IsVehicleSirenOn can return 1 instead of true).
+function LightsOn(vehicle)
+	local on = IsVehicleSirenOn(vehicle)
+	return on == true or on == 1
+end
 playerped = nil
 last_veh = nil
 veh = nil
@@ -218,41 +224,15 @@ AddEventHandler('lvc:onVehicleExit', function()
 	end
 	-- still in the seat while the exit animation plays, so the server accepts this
 	SYNC:Push(veh)
-	SYNC:KeepLightsOn(veh)
-
-	-- Lights on: keep the engine running so they stay on (GTA turns the engine off when you tap the exit
-	-- key, and the emergency lights go off with it). Lights off: getting out works as usual.
-	local exited = veh
-	local lights_were_on = IsVehicleSirenOn(exited)
-	local engine_was_on = GetIsVehicleEngineRunning(exited)
-	local keep_running = (Config.Defaults or { }).lightsStayOn ~= false and lights_were_on and engine_was_on
-	if keep_running then
-		SetVehicleKeepEngineOnWhenAbandoned(exited, true)
-		CreateThread(function()
-			-- the exit animation decides the engine at the end: put it back on for a few seconds after
-			local stop_at = GetGameTimer() + 4000
-			while GetGameTimer() < stop_at and DoesEntityExist(exited) do
-				if GetPedInVehicleSeat(exited, -1) == 0 and NetworkHasControlOfEntity(exited) then
-					if not GetIsVehicleEngineRunning(exited) then
-						SetVehicleEngineOn(exited, true, true, false)
-					end
-					if not IsVehicleSirenOn(exited) and Entity(exited).state.blvc_lights ~= false then
-						SetVehicleSiren(exited, true)
-					end
-				end
-				Wait(100)
-			end
-		end)
-	end
 
 	if debug_mode then
-		SYNC:Debug('Getting out of %s: lights %s, engine %s%s', SYNC:VehLabel(exited), lights_were_on and 'on' or 'off',
-			engine_was_on and 'on' or 'off', keep_running and ' (keeping it running for the lights)' or '')
+		local exited = veh
+		SYNC:Debug('Getting out of %s: lights %s, state bag says lights %s', SYNC:VehLabel(exited),
+			LightsOn(exited) and 'on' or 'off', tostring(Entity(exited).state.blvc_lights))
 		SetTimeout(2000, function()
 			if DoesEntityExist(exited) then
-				SYNC:Debug('2 s after getting out of %s: lights %s, engine %s, state bag says lights %s', SYNC:VehLabel(exited),
-					IsVehicleSirenOn(exited) and 'on' or 'off', GetIsVehicleEngineRunning(exited) and 'on' or 'off',
-					tostring(Entity(exited).state.blvc_lights))
+				SYNC:Debug('2 s after getting out of %s: lights %s, state bag says lights %s', SYNC:VehLabel(exited),
+					LightsOn(exited) and 'on' or 'off', tostring(Entity(exited).state.blvc_lights))
 			end
 		end)
 	end
@@ -261,7 +241,6 @@ end)
 RegisterNetEvent('lvc:onVehicleChange')
 AddEventHandler('lvc:onVehicleChange', function()
 	last_veh = veh
-	SYNC:KeepLightsOn(veh)
 	UTIL:UpdateApprovedTones(veh)
 	if debug_mode then
 		local names = { }
@@ -586,7 +565,7 @@ CreateThread(function()
 
 			--- IS EMERG VEHICLE ---
 			if GetVehicleClass(veh) == 18 then
-				lights_on = IsVehicleSirenOn(veh)
+				lights_on = LightsOn(veh)
 				--  FORCE RADIO ENABLED PER FRAME
 				if radio_masterswitch then
 					SetVehicleRadioEnabled(veh, true)

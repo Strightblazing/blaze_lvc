@@ -122,6 +122,9 @@ RegisterNetEvent('blaze_lvc:sync', function(net_id, changes)
 	local state = Entity(ent).state
 	local applied, refused = { }, { }
 	for key, value in pairs(changes) do
+		if (key == 'lights' or key == 'tkd') and (value == 1 or value == 0) then
+			value = value == 1	-- some game builds report true / false as 1 / 0
+		end
 		local check = VALIDATORS[key]
 		if check and check(value) and (is_driver or OFF[key] == value) then
 			state:set('blvc_' .. key, value, true)

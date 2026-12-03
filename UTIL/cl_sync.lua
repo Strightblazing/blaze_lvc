@@ -277,23 +277,11 @@ SYNC:Register('air',
 
 -- Emergency lights. Only the machine that owns the vehicle can switch them, so whoever owns it makes
 -- them match the driver (fixes lights that differ after the vehicle changed owner).
-local LIGHTS_STAY_ON = (Config.Defaults or { }).lightsStayOn ~= false
-
---- Lets the lights stay on with nobody in the driver's seat (GTA switches them off otherwise)
-function SYNC:KeepLightsOn(v)
-	if LIGHTS_STAY_ON and SetSirenWithNoDriver and v and v ~= 0 and DoesEntityExist(v) and NetworkHasControlOfEntity(v) then
-		SetSirenWithNoDriver(v, true)
-	end
-end
-
 SYNC:Register('lights',
-	function(v) if is_emerg(v) then return IsVehicleSirenOn(v) end end,
+	function(v) if is_emerg(v) then return LightsOn(v) end end,
 	function(v, value)
-		if value ~= nil and NetworkHasControlOfEntity(v) then
-			if value then SYNC:KeepLightsOn(v) end
-			if IsVehicleSirenOn(v) ~= value then
-				SetVehicleSiren(v, value)
-			end
+		if type(value) == 'boolean' and NetworkHasControlOfEntity(v) and LightsOn(v) ~= value then
+			SetVehicleSiren(v, value)
 		end
 	end,
 	nil,
@@ -340,7 +328,7 @@ local function GetVehicleState(vehicle)
 		end
 	end
 	if result.lights == nil then
-		result.lights = IsVehicleSirenOn(vehicle)
+		result.lights = LightsOn(vehicle)
 	end
 	result.sirenName = (result.siren or 0) > 0 and SIRENS[result.siren] and SIRENS[result.siren].Name or nil
 	result.code3 = result.lights == true and ((result.siren or 0) > 0 or (result.pwr or 0) > 0)

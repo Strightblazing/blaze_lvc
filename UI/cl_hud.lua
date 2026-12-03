@@ -233,7 +233,7 @@ function HUD:RefreshHudItemStates()
 		HUD:SetItemState('ta', 0)
 	end	
 	
-	HUD:SetItemState('switch', IsVehicleSirenOn(veh))
+	HUD:SetItemState('switch', LightsOn(veh))
 end
 
 ------------------------------------------------

@@ -21,7 +21,7 @@ local function SirenActive(ent)
 	if (state_lxsiren[ent] or 0) > 0 or (state_pwrcall[ent] or 0) > 0 then
 		return true
 	end
-	return cfg.lightsOnly == true and IsVehicleSirenOn(ent)
+	return cfg.lightsOnly == true and LightsOn(ent)
 end
 
 local function Dot(a, b)
