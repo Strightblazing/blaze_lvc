@@ -76,7 +76,7 @@ Config.Keys = {
 ---------------------------------------------------------------------------------------------------
 Config.Defaults = {
     parkKill         = true, -- sirens stop when the driver gets out
-    lightsStayOn     = true, -- emergency lights stay on when the driver gets out (GTA turns them off otherwise)
+    lightsStayOn     = true, -- emergency lights stay on when the driver gets out (the engine keeps running while they're on)
     airhornInterrupt = true, -- air horn briefly cuts the siren while held
     resetToStandby   = true, -- siren starts on the first tone, instead of the last one used
 }
