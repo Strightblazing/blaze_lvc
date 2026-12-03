@@ -1,0 +1,131 @@
+# Blaze LVC
+
+A siren and emergency-light controller for FiveM with **server-sided sirens built in** and **real sync**:
+every player near an emergency vehicle hears the same siren and sees the same lights, including players
+who join late or drive up while a siren is already running.
+
+It combines and replaces:
+
+- **Luxart Vehicle Control** (`lvc`) by Lt.Caine, Faction and TrevorBarns: the siren box, menu, HUD and plugins
+- **Server Sided Sounds and Sirens** (`SSSirens`) by OISS, siren audio by july.exe (julygee): the custom siren audio banks
+
+## Install
+
+1. Put `blaze_lvc` in your resources and `ensure blaze_lvc` (after `ox_lib`).
+2. **Remove `lvc` and `SSSirens`** (move them to `[disabled]`). Blaze LVC warns in the console if they're still running.
+3. Open `config.lua`, list your vehicles under a siren pack, and restart. Mistakes (unknown tone or pack names)
+   are printed in the server console when the resource starts.
+
+Requires OneSync (on by default for Qbox / QBCore / ESX servers).
+
+Needs **ox_lib**. Notifications, text input and the `/lvcsetup` menus use **Wasabi UIKit** (`wasabi_uikit`) when it's running and ox_lib otherwise (`Config.UI = 'auto' | 'wasabi' | 'ox'`). The siren menu uses ox_lib, or **lation_ui** when it's running.
+
+## Setting up vehicles
+
+Everything is in `config.lua`. The usual job is one list:
+
+```lua
+Config.Vehicles = {
+    lspd    = { 'police', 'police2', 'police3', 'police4' },
+    sheriff = { 'sheriff', 'sheriff2' },
+    ems     = { 'ambulance' },
+}
+```
+
+- Use **spawn names** (what you type in `/car`), in any case. A `#` matches any digits (`'police#'` = police, police2, police3, ...).
+- Any emergency vehicle you don't list uses `Config.SirenPacks.default`.
+- Keep your server's own list out of git: put `Config.Vehicles = { ... }` in a file called `vehicles.local.lua`
+  next to `config.lua`. It replaces the list in `config.lua`, and `*.local.lua` files are never committed.
+- A **siren pack** is a list of tone names. The first tone is the air horn and the rest are the sirens.
+- To add a new tone, add it to the **end** of `Config.Tones` and use its name in a pack.
+
+## Using your own siren sound
+
+The included audio has 30 siren sounds in 5 files (LSPD, LSSD, BCSO, SAHP and FIB, 6 each), and all of them are
+already in `Config.Tones`. To use a sound of your own, swap it in place of one you don't use:
+
+1. Get [OpenIV](https://openiv.com) and turn on **Edit mode**.
+2. Pick a sound to give up, for example `295-SWEEP` in `Config.Tones`. Its sound name
+   `OISS_SSA_VEHAUD_LSPD_NEW_SIREN_DAVID` tells you the file (`lspd_new`) and the entry (`siren_david`).
+3. In OpenIV, open `blaze_lvc/dlc_serversideaudio/oiss_ssa_vehaud_lspd_new.awc`.
+4. Right-click the `siren_david` entry, choose **Replace**, and pick your sound (a **WAV**, mono, 16-bit, that loops
+   cleanly). Keep each `.awc` file small: around 4 MB is known to work.
+5. Save. In `config.lua`, rename that tone (e.g. `name = 'My Wail'`) and leave `sound` and `set` as they are.
+6. Restart the server. Players may need to reconnect to download the new file.
+
+Adding extra sounds on top of the 30, rather than swapping one, means editing `data/serversideaudio_sounds.dat54.rel`
+(for example with CodeWalker). That's advanced and not covered here.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| O | Siren menu |
+| Q | Emergency lights on/off |
+| Left Alt | Siren on/off |
+| R | Cycle siren tone (hold for manual) |
+| E | Air horn |
+| Up arrow | Second siren (powercall) |
+| 1 – 0 | Jump to a tone |
+| - / = | Left / right indicator |
+| Hold Backspace | Hazards |
+
+Players can rebind these in **Settings > Key Bindings > FiveM**.
+
+## How the sync works
+
+The driver's changes happen instantly on their screen. Only what changed is sent to the server, which checks
+the sender is that vehicle's driver and stores it in the vehicle's state bag (`blvc_siren`, `blvc_pwr`,
+`blvc_air`, `blvc_lights`, `blvc_ind`, `blvc_tkd`). FiveM sends that to everyone near the vehicle. Each client
+plays the siren itself, mutes GTA's stock siren, and starts or stops sounds as vehicles come into and out of
+range (`Config.Sync.distance`).
+
+The old LVC sent every driver's full state to every player on a timer. That traffic is gone.
+
+## Debug mode
+
+Set `Config.Debug = true`, or switch it live with `/lvcdebug` (in game, prints to F8) and `lvcserverdebug`
+(server console). Example output:
+
+```
+[Blaze LVC] Got in AMBULANCE [plate 12ABC345] (you): profile "ambulance", tones: horn TMD-HORN, TMD-WAIL, TMD-YELP, ...
+[Blaze LVC] AMBULANCE [plate 12ABC345] (you) siren: playing TMD-WAIL (#28)  sound=OISS_SSA_VEHAUD_BCSO_NEW_SIREN_ADAM  set=OISS_SSA_VEHAUD_BCSO_NEW_SOUNDSET
+[Blaze LVC] Sent AMBULANCE [plate 12ABC345] (you) -> lights: on, siren: TMD-WAIL (#28)
+[Blaze LVC] In range: FIRETRUK [plate 46FIRE01] (driver: Sam #3) -> lights: on, siren: CGOLD-WAIL (#40)
+[blaze_lvc] Sam (#3) vehicle [plate 46FIRE01, net 512] -> horn/manual: CGOLD-HORN (#39)
+[blaze_lvc] Rejected from Alex (#7): not the driver of vehicle [plate 46FIRE01, net 512].
+```
+
+## Extra features (all in `config.lua`)
+
+| Feature | Config | Default |
+| --- | --- | --- |
+| NPC traffic pulls to the right for a running siren; cross traffic stops | `Config.PullOver` | on |
+| In-game siren setup: `/lvcsetup` in a vehicle, preview packs and tones, assign a pack, no restart | `Config.Setup` | on (admins) |
+| Light stages: `J` cycles stages that switch vehicle extras | `Config.LightStages` | off |
+| Quieter siren inside the cab (experimental) | `Config.CabVolume` | off |
+| Duty blips for on-duty police / sheriff / EMS / fire (qbx_core, qb-core, es_extended) | `Config.DutyBlips` | off |
+| Events for other scripts | `Config.Hooks` | on |
+| Your own HUD (element_hud or any HUD export) hides with the siren menu and shows during HUD move mode | `Config.PlayerHud` | on |
+
+`/lvcsetup` needs an ace, e.g. `add_ace group.admin command.lvcsetup allow` in `server.cfg`. Assignments made in
+game are saved to `saved_assignments.json` and win over `Config.Vehicles`.
+
+## Other resources
+
+- `exports.blaze_lvc:SetHudHidden(true|false)` hides the siren box for a while (e.g. while customising a vehicle).
+- `exports.blaze_lvc:GetVehicleState(veh)`, `IsCode3(veh)`, `GetToneName(id)`.
+- Client event `blaze_lvc:stateChanged` `(vehicle, key, value, isMine)` whenever a vehicle's siren, lights,
+  horn, indicators, takedowns or stage change.
+- Server event `blaze_lvc:server:stateChanged` `(src, vehicle, applied)` after the server accepts a change.
+- `Config.Hooks.legacyLvcEvent = true` also fires LVC's old `lvc:UpdateThirdParty` event for older scripts.
+- Other scripts can read a vehicle's siren from its state bag, e.g. `Entity(veh).state.blvc_siren` (tone id, 0 = off).
+
+## Credits and licence
+
+Based on [Luxart Vehicle Control](https://github.com/TrevorBarns/luxart-vehicle-control) (GPL-3.0) by Lt.Caine,
+Faction (ELS clicks) and TrevorBarns. Siren audio by **july.exe** (julygee), packaged as
+[Server Sided Sounds and Sirens](https://github.com/fk-1997/Server-Sided-Sounds-and-Sirens) by OISS
+(`IDTABLE.md` lists every sound name in the full SSSirens pack; Blaze LVC includes the five `_new` sets). Locale helper from QBCore (GPL-3.0).
+
+Blaze LVC is released under GPL-3.0, like LVC.
