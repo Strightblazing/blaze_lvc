@@ -218,11 +218,23 @@ AddEventHandler('lvc:onVehicleExit', function()
 	end
 	-- still in the seat while the exit animation plays, so the server accepts this
 	SYNC:Push(veh)
+	SYNC:KeepLightsOn(veh)
+	if debug_mode then
+		local exited = veh
+		SYNC:Debug('Getting out of %s: lights %s', SYNC:VehLabel(exited), IsVehicleSirenOn(exited) and 'on' or 'off')
+		SetTimeout(2000, function()
+			if DoesEntityExist(exited) then
+				SYNC:Debug('2 s after getting out of %s: lights %s, state bag says %s', SYNC:VehLabel(exited),
+					IsVehicleSirenOn(exited) and 'on' or 'off', tostring(Entity(exited).state.blvc_lights))
+			end
+		end)
+	end
 end)
 
 RegisterNetEvent('lvc:onVehicleChange')
 AddEventHandler('lvc:onVehicleChange', function()
 	last_veh = veh
+	SYNC:KeepLightsOn(veh)
 	UTIL:UpdateApprovedTones(veh)
 	if debug_mode then
 		local names = { }
