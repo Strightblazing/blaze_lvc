@@ -123,6 +123,12 @@ Config.PullOver = {
 Config.Setup = {
     command = 'lvcsetup',
     previewSeconds = 4,  -- how long a tone plays when you preview it
+
+    -- Vehicle list (in the menu, or /lvcsetup on foot): every vehicle on the server, grouped by the resource
+    -- it comes from (your vehicle packs). Give a whole vehicle pack one preset, or one car its own.
+    -- Which preset a car uses: its own > its vehicle pack's (saved_groups.json) > Config.Vehicles > 'default'.
+    scanMeta = true,       -- read the vehicles.meta files of your running resources
+    scanFramework = true,  -- add the vehicle list of qbx_core / qb-core (labels, and base game cars)
 }
 
 ---------------------------------------------------------------------------------------------------

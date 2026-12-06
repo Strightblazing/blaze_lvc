@@ -5,7 +5,7 @@ lua54 'yes'
 name 'blaze_lvc'
 author 'Blaze (based on Luxart Vehicle Control by Lt.Caine, Faction and TrevorBarns; siren audio by july.exe (julygee), packaged by OISS; US electronic sirens by Easzy, CC BY 4.0)'
 description 'Blaze LVC: siren / emergency light controller with built-in server-sided sirens, synced for every player.'
-version '1.0.5'
+version '1.1.0'
 license 'GPL-3.0'
 
 dependencies {
@@ -73,6 +73,7 @@ client_scripts {
 server_scripts {
 	'bridge/sv_framework.lua',
 	'UTIL/sv_lvc.lua',
+	'UTIL/sv_vehicles.lua',
 	'UTIL/sv_setup.lua',
 	'UTIL/sv_blips.lua',
 }

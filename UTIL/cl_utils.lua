@@ -51,6 +51,12 @@ local function BuildProfileIndex(tbl)
 				local hash = tonumber(k:sub(2))
 				if hash then
 					idx.saved[hash] = key
+					-- the game may give the model hash signed or unsigned: index both forms
+					if hash < 0 then
+						idx.saved[hash + 4294967296] = key
+					elseif hash >= 2147483648 then
+						idx.saved[hash - 4294967296] = key
+					end
 				end
 			elseif k:find('#', 1, true) then
 				local pattern = (k:gsub('[%-%.%+%[%]%(%)%$%^%%%?%*]', '%%%0'))

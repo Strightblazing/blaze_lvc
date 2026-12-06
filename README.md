@@ -102,7 +102,7 @@ Set `Config.Debug = true`, or switch it live with `/lvcdebug` (in game, prints t
 | Feature | Config | Default |
 | --- | --- | --- |
 | NPC traffic pulls to the right for a running siren; cross traffic stops | `Config.PullOver` | on |
-| In-game siren setup: `/lvcsetup` in a vehicle, preview packs and tones, assign a pack, build your own pack, no restart | `Config.Setup` | on (admins) |
+| In-game siren setup: `/lvcsetup`, preview packs and tones, assign a pack to one car or a whole vehicle pack, build your own pack, no restart | `Config.Setup` | on (admins) |
 | Light stages: `J` cycles stages that switch vehicle extras | `Config.LightStages` | off |
 | Quieter siren inside the cab (experimental) | `Config.CabVolume` | off |
 | Duty blips for on-duty police / sheriff / EMS / fire (qbx_core, qb-core, es_extended) | `Config.DutyBlips` | off |
@@ -117,6 +117,16 @@ tone in the game (any department, each one shows whose sounds it is and which pa
 adding it. The first tone is the air horn, the rest are the sirens in the order you add them. Play the pack in order,
 then save it, or save and use it for the vehicle you sit in. Packs built in game are saved to `saved_packs.json`,
 show up under *Choose a siren pack*, and can be edited or deleted there.
+
+**Vehicle list**: `/lvcsetup` > *Vehicle list* (or `/lvcsetup` on foot) shows every vehicle on the server, grouped by
+the resource it comes from, so each vehicle pack you installed is one folder. Vehicles are found in the
+`vehicles.meta` files of your running resources and in the vehicle list of qbx_core / qb-core; base game cars from
+that list show up under groups like *Qbox: Emergency* (turn either source off with `Config.Setup.scanMeta` /
+`scanFramework`). Open a vehicle pack and *Set preset for the whole pack* to give every car in it the same siren
+pack, or open one car and *Choose preset for this car*. A car's own preset wins: its own > its vehicle pack's >
+`Config.Vehicles` > `default`. Whole-pack presets are saved to `saved_groups.json`. After adding or restarting a
+vehicle pack, use *Search resources again*. You can search by spawn name or label, and switch between emergency
+vehicles only (the default) and all vehicles. Drivers don't switch presets: each car has one.
 
 To tweak an existing pack (even one from `config.lua`, like `lspd`), pick *Start from an existing pack* in the builder.
 Preview the packs there, then *Start from this pack* copies its tones in. Under *Edit the tones*, pick any tone to

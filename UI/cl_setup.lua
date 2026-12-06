@@ -4,6 +4,8 @@ BLAZE LVC - IN-GAME SIREN SETUP (client)
 ---------------------------------------------------
 Opened by the server for players allowed to use /lvcsetup. Preview any tone on the vehicle you sit in,
 pick the siren pack it should use, or build your own pack from any tones, in the order you want.
+The vehicle list (also what opens on foot) shows every vehicle on the server, grouped by vehicle pack:
+give a whole pack one preset, or one car its own (which wins).
 Saved packs and assignments reach every player through GlobalState.
 ---------------------------------------------------
 ]]
@@ -431,23 +433,356 @@ local function OpenPacks(vehicle, model, label)
 end
 
 ---------------------------------------------------------------------
+-- VEHICLE LIST: every vehicle on the server, grouped by vehicle pack (the resource it comes from).
+-- Which preset a car uses: its own > its vehicle pack's > config.lua > 'default'.
+---------------------------------------------------------------------
+local vl_groups = nil		-- the list from the server, kept until "Search resources again"
+local vl_all = false		-- false = emergency vehicles only
+local vl_emergency = { }	-- [spawn name] = true / false, worked out once
+local OpenVehicleList, OpenVehicleGroup, OpenVehicleCar, OpenVehicleSearch
+
+--- Previews play on the vehicle you sit in, or on you when on foot
+local function PreviewEntity()
+	local ped = PlayerPedId()
+	local vehicle = GetVehiclePedIsIn(ped, false)
+	return vehicle ~= 0 and vehicle or ped
+end
+
+--- The car's own setting from saved_assignments.json (the model hash may be saved signed or unsigned)
+local function OwnSetting(hash)
+	local list = GlobalState.blvc_assignments or { }
+	local entry = list[tostring(hash)]
+	if entry == nil then
+		local other = hash < 0 and hash + 4294967296 or hash - 4294967296
+		entry = list[tostring(math.floor(other))]
+	end
+	return type(entry) == 'table' and entry or nil
+end
+
+local function CarLabel(v)
+	if v.label and v.label ~= '' then
+		return v.label
+	end
+	local display = GetDisplayNameFromVehicleModel(GetHashKey(v.model))
+	if display and display ~= '' and display ~= 'CARNOTFOUND' then
+		local text = GetLabelText(display)
+		if text and text ~= 'NULL' then
+			return text
+		end
+		return display
+	end
+	return v.model
+end
+
+local function IsEmergency(v)
+	if vl_emergency[v.model] == nil then
+		local hash = GetHashKey(v.model)
+		vl_emergency[v.model] = v.category == 'emergency' or (IsModelInCdimage(hash) and GetVehicleClassFromName(hash) == 18) or false
+	end
+	return vl_emergency[v.model]
+end
+
+local FROM_TEXT = { ['own setting'] = 'Set on this car', ['from pack'] = 'From its vehicle pack', ['config.lua'] = 'From config.lua' }
+
+--- Which preset a car uses, and where it comes from: 'own setting' | 'from pack' | 'config.lua'
+local function CarPreset(v, group)
+	local own = OwnSetting(GetHashKey(v.model))
+	if own and own.pack then
+		return own.pack, 'own setting'
+	end
+	local from_group = group and (GlobalState.blvc_groups or { })[group.key]
+	if type(from_group) == 'table' and from_group.pack then
+		return from_group.pack, 'from pack'
+	end
+	return BlazeLVC_ConfigPackFor(v.model), 'config.lua'
+end
+
+local function GroupPreset(group)
+	local entry = (GlobalState.blvc_groups or { })[group.key]
+	return type(entry) == 'table' and entry.pack or nil
+end
+
+--- The cars of a group the filter lets through
+local function ShownCars(group)
+	local cars = { }
+	for _, v in ipairs(group.models or { }) do
+		if vl_all or IsEmergency(v) then
+			cars[#cars + 1] = v
+		end
+	end
+	return cars
+end
+
+local function LoadVehicleList(rescan)
+	if vl_groups and not rescan then
+		return vl_groups
+	end
+	local groups = lib.callback.await('blaze_lvc:setup:vehicles', false, rescan == true)
+	if type(groups) ~= 'table' then
+		BLVC_UI.Notify({ type = 'error', description = 'Could not get the vehicle list.' })
+		return nil
+	end
+	vl_groups = groups
+	return groups
+end
+
+--- One row per preset (config.lua and built in game); picking one lets you use it or hear it first.
+--- clear = optional extra row at the top.
+local function OpenPresetPicker(id, title, back, on_pick, clear)
+	local options = { }
+	if clear then
+		options[1] = clear
+	end
+	for _, pack in ipairs(BLVC_PACK_LIST) do
+		options[#options + 1] = {
+			title = pack.custom and ('%s  (built in game)'):format(pack.name) or pack.name,
+			description = ToneNames(pack.tones),
+			icon = pack.custom and 'wand-magic-sparkles' or 'list',
+			arrow = true,
+			onSelect = function()
+				BLVC_UI.Context({
+					id = id .. '_one',
+					title = ('Preset "%s"'):format(pack.name),
+					menu = id,
+					onExit = StopPreview,
+					options = {
+						{
+							title = 'Use this preset', icon = 'check',
+							onSelect = function()
+								StopPreview()
+								on_pick(pack.name)
+							end,
+						},
+						{
+							title = 'Play it in order', description = 'Each tone for a couple of seconds', icon = 'play',
+							onSelect = function()
+								PreviewInOrder(PreviewEntity(), pack.tones)
+								BLVC_UI.ShowContext(id .. '_one')
+							end,
+						},
+					},
+				})
+			end,
+		}
+	end
+	BLVC_UI.Context({ id = id, title = title, menu = back, onExit = StopPreview, options = options })
+end
+
+--- One car. reopen_back rebuilds the screen it came from, so going back shows the change too.
+OpenVehicleCar = function(v, group, back, reopen_back)
+	local label = CarLabel(v)
+	local hash = GetHashKey(v.model)
+	local pack, from = CarPreset(v, group)
+	local ids = BLVC_PACKS[pack]
+	local function Refresh()
+		SetTimeout(400, function()	-- wait for the new GlobalState
+			if reopen_back then reopen_back() end
+			OpenVehicleCar(v, group, back, reopen_back)
+		end)
+	end
+
+	BLVC_UI.Context({
+		id = 'blvc_vl_car',
+		title = ('%s (%s)'):format(label, v.model),
+		menu = back,
+		onExit = StopPreview,
+		options = {
+			{
+				title = ('Uses "%s"'):format(pack),
+				description = ('%s  |  %s'):format(FROM_TEXT[from], ids and ToneNames(ids) or 'no tones'),
+				icon = 'circle-info', readOnly = true,
+			},
+			{
+				title = 'Choose preset for this car', description = 'Wins over the vehicle pack preset', icon = 'list', arrow = true,
+				onSelect = function()
+					OpenPresetPicker('blvc_vl_carpick', ('Preset for %s'):format(label), 'blvc_vl_car', function(name)
+						TriggerServerEvent('blaze_lvc:setup:assign', hash, label, name)
+						Refresh()
+					end)
+				end,
+			},
+			{
+				title = 'Preview preset in order', icon = 'play',
+				disabled = ids == nil,
+				onSelect = function()
+					PreviewInOrder(PreviewEntity(), ids)
+					BLVC_UI.ShowContext('blvc_vl_car')
+				end,
+			},
+			{
+				title = 'Use pack preset', description = from == 'own setting' and 'Remove this car\'s own setting' or 'This car has no own setting',
+				icon = 'rotate-left',
+				disabled = from ~= 'own setting',
+				onSelect = function()
+					TriggerServerEvent('blaze_lvc:setup:assign', hash, label, nil)
+					Refresh()
+				end,
+			},
+		},
+	})
+end
+
+--- One vehicle pack (resource): its preset, then its cars
+OpenVehicleGroup = function(group)
+	local preset = GroupPreset(group)
+	local function Refresh()
+		SetTimeout(400, function()
+			OpenVehicleList()	-- so the list shows the new preset when you go back
+			OpenVehicleGroup(group)
+		end)
+	end
+
+	local options = {
+		{
+			title = ('Pack preset: %s'):format(preset or 'none'),
+			description = preset and BLVC_PACKS[preset] and ToneNames(BLVC_PACKS[preset]) or 'Cars use their own setting or config.lua',
+			icon = 'circle-info', readOnly = true,
+		},
+		{
+			title = 'Set preset for the whole pack', description = 'Cars with their own setting keep it', icon = 'layer-group', arrow = true,
+			onSelect = function()
+				OpenPresetPicker('blvc_vl_grppick', ('Preset for %s'):format(group.label), 'blvc_vl_group', function(name)
+					TriggerServerEvent('blaze_lvc:setup:assignGroup', group.key, name)
+					Refresh()
+				end)
+			end,
+		},
+	}
+	if preset then
+		options[#options + 1] = {
+			title = 'Clear pack preset', description = 'Its cars go back to config.lua (a car\'s own setting stays)', icon = 'eraser',
+			onSelect = function()
+				TriggerServerEvent('blaze_lvc:setup:assignGroup', group.key, nil)
+				Refresh()
+			end,
+		}
+	end
+	for _, v in ipairs(ShownCars(group)) do
+		local pack, from = CarPreset(v, group)
+		options[#options + 1] = {
+			title = ('%s | %s (%s)'):format(v.model, pack, from),
+			description = CarLabel(v),
+			icon = 'car',
+			iconColor = (from == 'own setting' and '#f5b54a') or (from == 'from pack' and '#55d6a5') or nil,
+			arrow = true,
+			onSelect = function()
+				OpenVehicleCar(v, group, 'blvc_vl_group', function() OpenVehicleGroup(group) end)
+			end,
+		}
+	end
+	BLVC_UI.Context({ id = 'blvc_vl_group', title = group.label, menu = 'blvc_vl', onExit = StopPreview, options = options })
+end
+
+--- Cars whose spawn name or label has the text in it (all vehicles, whatever the filter)
+OpenVehicleSearch = function(text)
+	local q = text:lower()
+	local options = { }
+	for _, group in ipairs(vl_groups or { }) do
+		for _, v in ipairs(group.models or { }) do
+			local label = CarLabel(v)
+			if v.model:find(q, 1, true) or label:lower():find(q, 1, true) then
+				local pack, from = CarPreset(v, group)
+				options[#options + 1] = {
+					title = ('%s | %s (%s) | %s'):format(v.model, pack, from, group.label),
+					description = label,
+					icon = 'car',
+					iconColor = (from == 'own setting' and '#f5b54a') or (from == 'from pack' and '#55d6a5') or nil,
+					arrow = true,
+					onSelect = function()
+						OpenVehicleCar(v, group, 'blvc_vl_search', function() OpenVehicleSearch(text) end)
+					end,
+				}
+			end
+		end
+	end
+	if #options == 0 then
+		options[1] = { title = ('Nothing found for "%s"'):format(text), description = 'Try part of the spawn name', icon = 'circle-info', readOnly = true }
+	end
+	BLVC_UI.Context({ id = 'blvc_vl_search', title = ('Search: %s'):format(text), menu = 'blvc_vl', onExit = StopPreview, options = options })
+end
+
+OpenVehicleList = function(rescan)
+	local groups = LoadVehicleList(rescan)
+	if not groups then return end
+	local in_vehicle = GetVehiclePedIsIn(PlayerPedId(), false) ~= 0
+
+	local options = {
+		{
+			title = 'Search', description = 'Spawn name or label', icon = 'magnifying-glass', arrow = true,
+			onSelect = function()
+				local text = BLVC_UI.Input('Search vehicles', '', 30)
+				if text then
+					OpenVehicleSearch(text)
+				else
+					OpenVehicleList()
+				end
+			end,
+		},
+		{
+			title = vl_all and 'Showing: all vehicles' or 'Showing: emergency only', description = 'Select to switch', icon = 'filter',
+			onSelect = function()
+				vl_all = not vl_all
+				OpenVehicleList()
+			end,
+		},
+	}
+	local shown = 0
+	for _, group in ipairs(groups) do
+		local cars = ShownCars(group)
+		if #cars > 0 then
+			shown = shown + 1
+			options[#options + 1] = {
+				title = group.label,
+				description = ('%d vehicle%s | preset: %s'):format(#cars, #cars == 1 and '' or 's', GroupPreset(group) or 'none'),
+				icon = 'folder', arrow = true,
+				onSelect = function() OpenVehicleGroup(group) end,
+			}
+		end
+	end
+	if shown == 0 then
+		options[#options + 1] = {
+			title = vl_all and 'No vehicles found' or 'No emergency vehicles found',
+			description = vl_all and 'Try "Search resources again"' or 'Switch the filter to see all vehicles',
+			icon = 'circle-info', readOnly = true,
+		}
+	end
+	options[#options + 1] = {
+		title = 'Search resources again', description = 'After adding or restarting a vehicle pack', icon = 'rotate',
+		onSelect = function() OpenVehicleList(true) end,
+	}
+	BLVC_UI.Context({ id = 'blvc_vl', title = 'Vehicle list', menu = in_vehicle and 'blvc_setup' or nil, onExit = StopPreview, options = options })
+end
+
+--- The vehicle pack preset of the car you sit in, if it has one
+local function FindGroupPack(model)
+	for name, pack in pairs(GlobalState.blvc_group_assignments or { }) do
+		if GetHashKey(name) == model then
+			return pack
+		end
+	end
+end
+
+---------------------------------------------------------------------
 -- MAIN SETUP MENU
 ---------------------------------------------------------------------
 OpenSetup = function()
 	local ped = PlayerPedId()
 	local vehicle = GetVehiclePedIsIn(ped, false)
 	if vehicle == 0 then
-		BLVC_UI.Notify({ type = 'error', description = 'Sit in the vehicle you want to set up first.' })
+		OpenVehicleList()	-- on foot: the vehicle list
 		return
 	end
 
 	local model = GetEntityModel(vehicle)
 	local label = GetDisplayNameFromVehicleModel(model)
-	local saved = (GlobalState.blvc_assignments or { })[tostring(model)]
+	local saved = OwnSetting(model)
 	local ids, profile = UTIL:GetProfileFromTable('SIRENS', SIREN_ASSIGNMENTS, vehicle, true)
+	local group_pack = (type(profile) == 'string' and profile:sub(1, 1) == '@') and FindGroupPack(model) or nil
 	local source_text
 	if saved then
-		source_text = ('Set in game: pack "%s"'):format(saved.pack)
+		source_text = ('Set on this car: pack "%s"'):format(saved.pack)
+	elseif group_pack then
+		source_text = ('From its vehicle pack: "%s"'):format(group_pack)
 	elseif profile == 'DEFAULT' then
 		source_text = 'Not listed: uses the "default" pack'
 	elseif profile then
@@ -462,6 +797,7 @@ OpenSetup = function()
 		onExit = StopPreview,
 		options = {
 			{ title = source_text, description = (ids and #ids > 0) and ToneNames(ids) or 'no tones', icon = 'circle-info', readOnly = true },
+			{ title = 'Vehicle list', description = 'Every vehicle, grouped by vehicle pack', icon = 'car', arrow = true, onSelect = function() OpenVehicleList() end },
 			{ title = 'Choose a siren pack', description = 'Preview a pack and use it for this model', icon = 'list', arrow = true, onSelect = function() OpenPacks(vehicle, model, label) end },
 			{
 				title = 'Build a siren pack', description = 'Pick any tones, in the order you want', icon = 'wand-magic-sparkles', arrow = true,
@@ -469,7 +805,7 @@ OpenSetup = function()
 			},
 			{ title = 'Preview any tone', description = 'Play each tone on this vehicle', icon = 'volume-high', arrow = true, onSelect = function() OpenTones(vehicle) end },
 			{
-				title = 'Remove in-game setup', description = 'Go back to what config.lua says', icon = 'rotate-left',
+				title = 'Remove this car\'s own setup', description = 'Go back to its vehicle pack / config.lua', icon = 'rotate-left',
 				disabled = saved == nil,
 				onSelect = function() TriggerServerEvent('blaze_lvc:setup:assign', model, label, nil) end,
 			},
@@ -499,8 +835,14 @@ AddStateBagChangeHandler('blvc_assignments', 'global', function(_, _, value)
 	ReloadMyVehicle()
 end)
 
+AddStateBagChangeHandler('blvc_group_assignments', 'global', function(_, _, value)
+	BlazeLVC_ApplyGroupAssignments(value)
+	ReloadMyVehicle()
+end)
+
 CreateThread(function()
 	BlazeLVC_ApplySavedPacks(GlobalState.blvc_packs)	-- packs first: assignments may use them
+	BlazeLVC_ApplyGroupAssignments(GlobalState.blvc_group_assignments)
 	BlazeLVC_ApplySavedAssignments(GlobalState.blvc_assignments)
 	ReloadMyVehicle()
 end)

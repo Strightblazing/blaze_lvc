@@ -103,6 +103,40 @@ end
 --- Stored as '@<hash>' keys, which UTIL:GetProfileFromTable matches before anything from config.lua.
 local BASE_ASSIGNMENTS = SIREN_ASSIGNMENTS
 local last_saved_assignments = {}
+local last_group_assignments = {}
+
+--- '@<hash>' key, always written signed so one car can't end up under two keys
+local function SavedKey(hash)
+    local n = tonumber(hash)
+    if not n then return nil end
+    n = math.floor(n)
+    if n >= 2147483648 then n = n - 4294967296 end
+    return '@' .. tostring(n)
+end
+
+--- Which config.lua pack a spawn name gets: 'ems', or 'default' when it is not listed
+function BlazeLVC_ConfigPackFor(model)
+    model = tostring(model or ''):lower()
+    if seen[model] then
+        return seen[model]:lower()
+    end
+    for key, packName in pairs(seen) do
+        if key:find('#', 1, true) then
+            local pattern = '^' .. key:gsub('[%-%.%+%[%]%(%)%$%^%%%?%*]', '%%%0'):gsub('#', '%%d*') .. '$'
+            if model:match(pattern) then
+                return packName:lower()
+            end
+        end
+    end
+    return 'default'
+end
+
+--- Presets given to a whole vehicle pack in game: { ['<spawn name>'] = 'ems' } (worked out by the server).
+--- They beat config.lua; a preset set on one car beats them.
+function BlazeLVC_ApplyGroupAssignments(map)
+    last_group_assignments = type(map) == 'table' and map or {}
+    BlazeLVC_ApplySavedAssignments(last_saved_assignments)
+end
 
 function BlazeLVC_ApplySavedAssignments(saved)
     last_saved_assignments = saved or {}
@@ -110,10 +144,18 @@ function BlazeLVC_ApplySavedAssignments(saved)
     for k, v in pairs(BASE_ASSIGNMENTS) do
         merged[k] = v
     end
+    -- a whole vehicle pack's preset first, so a car's own preset below overwrites the same key
+    for model, pack in pairs(last_group_assignments) do
+        local ids = type(model) == 'string' and BLVC_PACKS[tostring(pack):lower()]
+        if ids then
+            merged[SavedKey(GetHashKey(model))] = ids
+        end
+    end
     for hash, entry in pairs(last_saved_assignments) do
         local ids = type(entry) == 'table' and BLVC_PACKS[tostring(entry.pack):lower()]
         if ids then
-            merged['@' .. tostring(hash)] = ids
+            local key = SavedKey(hash)
+            if key then merged[key] = ids end
         end
     end
     SIREN_ASSIGNMENTS = merged
