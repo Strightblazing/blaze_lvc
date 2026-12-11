@@ -241,23 +241,28 @@ end
 	those show as the default key.]]
 local key_labels, key_labels_at = { }, 0
 
-local function KeyLabel(key)
+--[[The key bound to a command right now, e.g. "X" or "NUM 3" (default when GTA only has an icon for it).]]
+local function CommandKey(command, default)
 	local now = GetGameTimer()
 	if now - key_labels_at > 1000 then	-- look again every second, so a rebind shows up right away
 		key_labels, key_labels_at = { }, now
 	end
-	local label = key_labels[key]
+	local label = key_labels[command]
 	if label == nil then
-		local hash = (GetHashKey('blvc_light_' .. key) | 0x80000000) & 0xFFFFFFFF
-		local raw = GetControlInstructionalButton(0, hash, true) or ''
-		label = raw:match('^t_(.+)$')
-		if label == nil or label == '' then
-			label = KEYS.buttons ~= false and ('NUM ' .. key) or ''
+		local hash = (GetHashKey(command) | 0x80000000) & 0xFFFFFFFF
+		local raw = GetControlInstructionalButton(0, hash, true) or ""
+		label = raw:match("^t_(.+)$")
+		if label == nil or label == "" then
+			label = default or ""
 		end
-		label = label:upper():gsub('^NUMPAD%s*', 'NUM '):gsub('^NUM%s*(%d)$', 'NUM %1')
-		key_labels[key] = label
+		label = label:upper():gsub("^NUMPAD%s*", "NUM "):gsub("^NUM%s*(%d)$", "NUM %1")
+		key_labels[command] = label
 	end
 	return label
+end
+
+local function KeyLabel(key)
+	return CommandKey("blvc_light_" .. key, KEYS.buttons ~= false and ("NUM " .. key) or "")
 end
 
 local function HudUpdate()
@@ -546,7 +551,7 @@ for key = 1, 9 do
 		Tick(cur)
 		HudUpdate()
 	end)
-	RegisterKeyMapping('blvc_light_' .. key, ('Blaze LVC: light button %d'):format(key), 'keyboard', (KEYS.buttons ~= false) and ('NUMPAD' .. key) or '')
+	RegisterKeyMapping('blvc_light_' .. key, ('Blaze LVC ULC: light button %d'):format(key), 'keyboard', (KEYS.buttons ~= false) and ('NUMPAD' .. key) or '')
 end
 
 local function SetStage(n)
@@ -588,9 +593,9 @@ end)
 RegisterCommand('blvc_stage_down', function()
 	if CanUse() then SetStage(CurrentStage() - 1) end
 end)
-RegisterKeyMapping('blvc_stage', 'Blaze LVC: cycle light stage', 'keyboard', KEYS.cycle or 'NUMPAD0')
-RegisterKeyMapping('blvc_stage_up', 'Blaze LVC: light stage up', 'keyboard', KEYS.up or 'ADD')
-RegisterKeyMapping('blvc_stage_down', 'Blaze LVC: light stage down', 'keyboard', KEYS.down or 'SUBTRACT')
+RegisterKeyMapping('blvc_stage', 'Blaze LVC ULC: cycle light buttons', 'keyboard', KEYS.cycle or 'NUMPAD0')
+RegisterKeyMapping('blvc_stage_up', 'Blaze LVC ULC: next light button', 'keyboard', KEYS.up or 'ADD')
+RegisterKeyMapping('blvc_stage_down', 'Blaze LVC ULC: previous light button', 'keyboard', KEYS.down or 'SUBTRACT')
 
 ---------------------------------------------------------------------
 -- PARK PATTERN SYNC: restart the flash pattern of parked vehicles together
@@ -656,3 +661,30 @@ CreateThread(function()
 		SendNUIMessage({ _type = 'lights:setHud', hud = hud })
 	end
 end)
+
+---------------------------------------------------------------------
+-- MENU: Blaze LVC menu > ULC keybinds (shows every light key and what it does; keys are changed in
+-- GTA Settings > Key Bindings > FiveM, where they are named "Blaze LVC ULC: ...")
+---------------------------------------------------------------------
+local HOW_TO = 'Change it in GTA Settings > Key Bindings > FiveM > "%s".'
+
+local function KeyRow(m, label, desc_name, key_text, back_fn)
+	LVCMenu.Button(m, label, HOW_TO:format(desc_name), function()
+		LVCMenu.Notify('ULC keybinds', HOW_TO:format(desc_name), 6000)
+		OpenLightKeysMenu(back_fn)
+	end, { right = key_text ~= '' and key_text or 'not set', icon = 'keyboard' })
+end
+
+function OpenLightKeysMenu(back_fn)
+	local m = LVCMenu.New()
+	KeyRow(m, 'Cycle light buttons', 'Blaze LVC ULC: cycle light buttons', CommandKey('blvc_stage', KEYS.cycle and KEYS.cycle:gsub('^NUMPAD', 'NUM ') or 'NUM 0'), back_fn)
+	KeyRow(m, 'Next light button', 'Blaze LVC ULC: next light button', CommandKey('blvc_stage_up', KEYS.up or 'ADD'), back_fn)
+	KeyRow(m, 'Previous light button', 'Blaze LVC ULC: previous light button', CommandKey('blvc_stage_down', KEYS.down or 'SUBTRACT'), back_fn)
+	for key = 1, 9 do
+		-- with the vehicle's button name when you sit in a vehicle that has one
+		local b = setup and buttons[key]
+		local label = ('Light button %d%s'):format(key, b and (' - ' .. tostring(b.label or ('extra ' .. b.extra))) or '')
+		KeyRow(m, label, ('Blaze LVC ULC: light button %d'):format(key), KeyLabel(key), back_fn)
+	end
+	LVCMenu.Show('blvc_light_keys', LVCMenu.Title('ULC keybinds'), m, back_fn)
+end

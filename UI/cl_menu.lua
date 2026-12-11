@@ -528,6 +528,9 @@ OpenMainMenu = function(start_index)
 	end
 
 	LVCMenu.Submenu(m, Lang:t('menu.hud'), Lang:t('menu.hud_desc'), function() OpenHudMenu() end)
+	if OpenLightKeysMenu then
+		LVCMenu.Submenu(m, 'ULC keybinds', 'The keys for the light buttons (numpad 1-9) and cycling them, and how to change them.', function() OpenLightKeysMenu(OpenMainMenu) end)
+	end
 	LVCMenu.Submenu(m, Lang:t('menu.audio'), Lang:t('menu.audio_desc'), function() OpenAudioMenu() end)
 	if plugins_installed and HasEnabledPlugins() then
 		LVCMenu.Submenu(m, Lang:t('menu.plugins'), Lang:t('menu.plugins_desc'), function() OpenPluginsMenu(OpenMainMenu) end)
