@@ -49,9 +49,9 @@ const backup =
 //	mouse wheel over it to resize it. The siren box resizes with the mouse wheel too.
 const LIGHT_COLORS = { green: 1, blue: 1, red: 1, amber: 1 };
 const LIGHT_SAMPLE = [
-	{ key: 1, label: "Stage 1", color: "amber", on: true },
-	{ key: 2, label: "Stage 2", color: "blue", on: false },
-	{ key: 3, label: "Stage 3", color: "red", on: false },
+	{ key: 1, keyLabel: "NUM 1", label: "Stage 1", color: "amber", on: true },
+	{ key: 2, keyLabel: "NUM 2", label: "Stage 2", color: "blue", on: false },
+	{ key: 3, keyLabel: "NUM 3", label: "Stage 3", color: "red", on: false },
 ];
 var lightBox = document.getElementById("lightbox");
 var lightButtons = false;
@@ -98,7 +98,8 @@ function renderLights() {
 		el.textContent = b.label;
 		var key = document.createElement("span");
 		key.className = "key";
-		key.textContent = "NUM " + b.key;
+		key.textContent = (b.keyLabel != null) ? b.keyLabel : ("NUM " + b.key);
+		if ( key.textContent == "" ) { key.style.display = "none"; }
 		el.appendChild(key);
 		box.appendChild(el);
 	});

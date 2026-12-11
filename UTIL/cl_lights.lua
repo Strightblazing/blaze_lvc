@@ -221,6 +221,30 @@ local function CurrentStage()
 	return 0
 end
 
+--[[The key a player has bound to a command (GTA settings > Key Bindings > FiveM), e.g. 'X' or 'NUM 3'.
+	GTA gives text for most keys ('t_X'); a few (mouse buttons, some special keys) only as an icon code,
+	those show as the default key.]]
+local key_labels, key_labels_at = { }, 0
+
+local function KeyLabel(key)
+	local now = GetGameTimer()
+	if now - key_labels_at > 1000 then	-- look again every second, so a rebind shows up right away
+		key_labels, key_labels_at = { }, now
+	end
+	local label = key_labels[key]
+	if label == nil then
+		local hash = (GetHashKey('blvc_light_' .. key) | 0x80000000) & 0xFFFFFFFF
+		local raw = GetControlInstructionalButton(0, hash, true) or ''
+		label = raw:match('^t_(.+)$')
+		if label == nil or label == '' then
+			label = KEYS.buttons ~= false and ('NUM ' .. key) or ''
+		end
+		label = label:upper():gsub('^NUMPAD%s*', 'NUM '):gsub('^NUM%s*(%d)$', 'NUM %1')
+		key_labels[key] = label
+	end
+	return label
+end
+
 local function HudUpdate()
 	local data = false
 	if SHOW_HUD and driving and setup and next(buttons) and HUD:GetHudState() and not IsPauseMenuActive() then
@@ -228,7 +252,7 @@ local function HudUpdate()
 		for key = 1, 9 do
 			local b = buttons[key]
 			if b and Usable(b) then
-				data[#data + 1] = { key = key, label = tostring(b.label or ('EXTRA ' .. b.extra)), color = tostring(b.color or 'green'), on = base[b.extra] == true }
+				data[#data + 1] = { key = key, keyLabel = KeyLabel(key), label = tostring(b.label or ('EXTRA ' .. b.extra)), color = tostring(b.color or 'green'), on = base[b.extra] == true }
 			end
 		end
 		if #data == 0 then data = false end
