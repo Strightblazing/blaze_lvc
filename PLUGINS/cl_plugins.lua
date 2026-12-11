@@ -28,10 +28,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 --	Each plugin defines a global Open<Plugin>Menu(back_fn) in its UI/cl_menu.lua.
 local PLUGIN_ENTRIES = {
 	{ switch = 'tkd_masterswitch',     label = 'plugins.menu_tkd', desc = 'plugins.menu_tkd_desc', open = 'OpenTakedownsMenu' },
-	{ switch = 'ei_masterswitch',      label = 'plugins.menu_ei',  desc = 'plugins.menu_ei_desc',  open = 'OpenExtraIntegrationMenu' },
 	{ switch = 'ta_masterswitch',      label = 'plugins.menu_ta',  desc = 'plugins.menu_ta_desc',  open = 'OpenTrafficAdvisorMenu' },
 	{ switch = 'trailer_masterswitch', label = 'plugins.menu_ts',  desc = 'plugins.menu_ts_desc',  open = 'OpenTrailerMenu' },
-	{ switch = 'ec_masterswitch',      label = 'plugins.menu_ec',  desc = 'plugins.menu_ec_desc',  open = 'OpenExtraControlsMenu' },
 }
 
 local function IsPluginEnabled(entry)

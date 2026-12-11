@@ -44,10 +44,35 @@ const backup =
 }
 
 
+// Blaze LVC: light buttons (Config.Lights). buttons = [{ key, label, color, on }] or false to hide.
+const LIGHT_COLORS = { green: 1, blue: 1, red: 1, amber: 1 };
+function setLightButtons(buttons) {
+	var box = document.getElementById("lightbox");
+	box.textContent = "";
+	if (!buttons || !buttons.length) {
+		box.style.display = "none";
+		return;
+	}
+	buttons.forEach(function(b) {
+		var el = document.createElement("div");
+		var color = LIGHT_COLORS[b.color] ? b.color : "green";
+		el.className = "lightbtn " + color + (b.on ? " on" : "");
+		el.textContent = b.label;
+		var key = document.createElement("span");
+		key.className = "key";
+		key.textContent = "NUM " + b.key;
+		el.appendChild(key);
+		box.appendChild(el);
+	});
+	box.style.display = "flex";
+}
+
 window.addEventListener('message', function(event) {
 	var type = event.data._type;
 	if (type == "audio") {
 		playSound(event.data.file, event.data.volume);
+	}else if ( type == "lights:set" ) {
+		setLightButtons(event.data.buttons);
 	}else if ( type == "setResourceName" ) {
 		resourceName = event.data.name
 	}else if (type == "hud:setItemState") {

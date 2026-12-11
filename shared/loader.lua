@@ -253,8 +253,6 @@ plugins_installed = true
 PLUGIN_ENABLED = {
     takedowns = plugins.takedowns == true,
     traffic_advisor = plugins.trafficAdvisor == true,
-    extra_integration = plugins.extraIntegration == true,
-    extra_controls = plugins.extraControls == true,
     trailer_support = plugins.trailerSupport == true,
 }
 

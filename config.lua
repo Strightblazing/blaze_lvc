@@ -132,18 +132,45 @@ Config.Setup = {
 }
 
 ---------------------------------------------------------------------------------------------------
--- LIGHT STAGES (optional): cycle stage 1 -> 2 -> 3 -> off with a key, using the vehicle's extras.
---   Only for vehicles listed here; the extras numbers depend on how the vehicle was made.
---   lights = true also switches the normal emergency lights on for that stage.
+-- LIGHTS: light buttons (numpad 1-9), stages (numpad 0 / + / -) and extras that follow park, brakes,
+--   reverse, horn, doors and indicators. For vehicles whose lights are built on extras.
+--   Only vehicles with a setup are touched: one below (by spawn name), or a ulc.lua file that came
+--   with the vehicle pack (read automatically). A setup below wins over the vehicle's ulc.lua.
+--   The setup format is the same as ulc.lua, so you can copy one in. See README.md > Lights.
 ---------------------------------------------------------------------------------------------------
-Config.LightStages = {
-    enabled = false,
-    key = 'J', -- default key (players can rebind it)
+Config.Lights = {
+    enabled      = true,
+    readUlcFiles = true,   -- read the ulc.lua files of your running vehicle resources
+    hud          = true,   -- show the vehicle's light buttons at the bottom of the screen
+    speedUnit    = 'mph',  -- 'mph' or 'kmh' (park speed here, brake speedThreshold in setups)
+    stagesControlLights = true, -- a stage switches the emergency lights on; stage off switches them off
+    keys = {               -- default keys (players can rebind them in GTA settings > Key Bindings > FiveM)
+        buttons = true,    -- numpad 1-9 for buttons 1-9 (false = no default keys)
+        cycle = 'NUMPAD0', up = 'ADD', down = 'SUBTRACT',
+    },
+    park       = { speed = 1, delay = 0.5, syncDistance = 32, syncCooldown = 10 }, -- delay in seconds
+    reverse    = { minSeconds = 3, maxSeconds = 8, random = true }, -- reverse extras stay on after stopping
+    horn       = { pressDelay = 0, releaseDelay = 0 },  -- milliseconds
+    steadyBurn = { nightStart = 18, nightEnd = 6 },     -- in-game hours that count as night
     vehicles = {
         -- police3 = {
-        --     { label = 'Stage 1 - rear only', on = { 1 },       off = { 2, 3 }, lights = false },
-        --     { label = 'Stage 2 - warning',   on = { 1, 2 },    off = { 3 },    lights = true  },
-        --     { label = 'Stage 3 - full',      on = { 1, 2, 3 },                 lights = true  },
+        --     buttons = {
+        --         { label = 'Stage 1', key = 1, color = 'amber', extra = 1 },
+        --         { label = 'Stage 2', key = 2, color = 'blue',  extra = 2, linkedExtras = { 1 } },
+        --         { label = 'Stage 3', key = 3, color = 'red',   extra = 3, linkedExtras = { 1, 2 } },
+        --         { label = 'Takedown', key = 4, color = 'green', extra = 4 },
+        --     },
+        --     stages        = { useStages = true, stageKeys = { 1, 2, 3 } },
+        --     defaultStages = { useDefaults = true, enableKeys = { 3 }, disableKeys = { } },
+        --     parkConfig    = { usePark = true, pExtras = { 5 }, dExtras = { 3 }, useSync = true, syncWith = { 'police2' } },
+        --     brakeConfig   = { useBrakes = true, speedThreshold = 3, brakeExtras = { 6 }, disableExtras = { } },
+        --     reverseConfig = { useReverse = true, reverseExtras = { 7 }, disableExtras = { } },
+        --     hornConfig    = { useHorn = true, hornExtras = { 8 }, disableExtras = { } },
+        --     doorConfig    = { useDoors = true, driverSide = { enable = { 9 }, disable = { } },
+        --                       passSide = { enable = { 10 }, disable = { } }, trunk = { enable = { }, disable = { 6 } } },
+        --     signalConfig  = { useSignals = false, left = { enable = { }, disable = { } },
+        --                       right = { enable = { }, disable = { } }, hazard = { enable = { }, disable = { } } },
+        --     steadyBurnConfig = { forceOn = false, useTime = true, disableWithLights = true, sbExtras = { 11 } },
         -- },
     },
 }
@@ -194,8 +221,6 @@ Config.DutyBlips = {
 Config.Plugins = {
     takedowns        = false, -- Shift+H take-down spotlight (synced)
     trafficAdvisor   = false, -- arrow-stick traffic advisor using vehicle extras
-    extraIntegration = false, -- extras follow brakes, reverse, doors, siren state
-    extraControls    = false, -- custom key binds that toggle extras
     trailerSupport   = false, -- control lights on trailers
 }
 

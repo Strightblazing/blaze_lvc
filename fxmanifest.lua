@@ -58,7 +58,7 @@ client_scripts {
 	'UTIL/cl_storage.lua',
 	'UTIL/cl_utils.lua',
 	'UTIL/cl_sync.lua',
-	'UTIL/cl_stages.lua',
+	'UTIL/cl_lights.lua',
 	'UTIL/cl_pullover.lua',
 	'UTIL/cl_blips.lua',
 	'UI/cl_audio.lua',
@@ -74,6 +74,7 @@ server_scripts {
 	'bridge/sv_framework.lua',
 	'UTIL/sv_lvc.lua',
 	'UTIL/sv_vehicles.lua',
+	'UTIL/sv_lights.lua',
 	'UTIL/sv_setup.lua',
 	'UTIL/sv_blips.lua',
 }

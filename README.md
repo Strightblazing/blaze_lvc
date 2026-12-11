@@ -103,7 +103,7 @@ Set `Config.Debug = true`, or switch it live with `/lvcdebug` (in game, prints t
 | --- | --- | --- |
 | NPC traffic pulls to the right for a running siren; cross traffic stops | `Config.PullOver` | on |
 | In-game siren setup: `/lvcsetup`, preview packs and tones, assign a pack to one car or a whole vehicle pack, build your own pack, no restart | `Config.Setup` | on (admins) |
-| Light stages: `J` cycles stages that switch vehicle extras | `Config.LightStages` | off |
+| Lights: light buttons on numpad 1-9, stages, park / brake / reverse / horn / door / indicator extras, reads `ulc.lua` files | `Config.Lights` | on (only vehicles with a setup) |
 | Quieter siren inside the cab (experimental) | `Config.CabVolume` | off |
 | Duty blips for on-duty police / sheriff / EMS / fire (qbx_core, qb-core, es_extended) | `Config.DutyBlips` | off |
 | Events for other scripts | `Config.Hooks` | on |
@@ -132,6 +132,29 @@ To tweak an existing pack (even one from `config.lua`, like `lspd`), pick *Start
 Preview the packs there, then *Start from this pack* copies its tones in. Under *Edit the tones*, pick any tone to
 *Swap for another sound* (same list, with previews), move it up or down, or remove it. Give it a new name and save.
 
+## Lights
+
+For vehicles whose lights are built on extras (sirens parented to extras). Blaze LVC switches those extras:
+
+- **Buttons** on numpad 1-9 toggle an extra (plus `linkedExtras` with it, `oppositeExtras` the other way, and
+  `offExtras` off). They show at the bottom of the screen in green, blue, red or amber. A button with
+  `requiredExtras` only shows while those extras are on. `repair = true` lets switching it repair the vehicle.
+- **Stages**: numpad 0 cycles, numpad + / - go up and down through `stages.stageKeys` (one button on at a time).
+  Going up from off switches the emergency lights on, going back to off switches them off
+  (`Config.Lights.stagesControlLights`). `defaultStages` switches buttons on or off when the lights come on.
+- **Automatic**: park pattern (lights on and stopped, with `useSync` to restart nearby parked vehicles' flash
+  patterns together), brakes, reverse (stays on a few seconds after stopping), horn, doors (driver side,
+  passenger side, trunk), indicators and steady burn / cruise lights (always, or at night). Each one switches its
+  extras on or off while it applies, then they go back to what the buttons set.
+
+Only vehicles with a setup are touched. A setup comes from `Config.Lights.vehicles` (by spawn name) or from the
+`ulc.lua` file many vehicle packs ship, which Blaze LVC reads from every running resource (turn off with
+`readUlcFiles = false`). Your own setup in `config.lua` wins. The format is the same as `ulc.lua`, so a block can be
+copied over; `config.lua` has an example of every option. Players can rebind every key in GTA's settings >
+Key Bindings > FiveM. `exports.blaze_lvc:GetLightSetup(vehicle)` returns the setup a vehicle uses.
+
+This replaces LVC's old Extra Integration and Extra Controls plugins and the old `Config.LightStages`.
+
 ## Other resources
 
 - `exports.blaze_lvc:SetHudHidden(true|false)` hides the siren box for a while (e.g. while customising a vehicle).
@@ -148,6 +171,8 @@ Based on [Luxart Vehicle Control](https://github.com/TrevorBarns/luxart-vehicle-
 Faction (ELS clicks) and TrevorBarns. Siren audio by **july.exe** (julygee), packaged as
 [Server Sided Sounds and Sirens](https://github.com/fk-1997/Server-Sided-Sounds-and-Sirens) by OISS
 (`IDTABLE.md` lists every sound name in the full SSSirens pack; Blaze LVC includes the five `_new` sets). Locale helper from QBCore (GPL-3.0).
+The Lights feature is Blaze LVC's own code; it reads the `ulc.lua` vehicle setup format of
+[Ultimate Lighting Controller](https://github.com/Flohhhhh/ultimate-lighting-controller) so those vehicles work as they are.
 
 US electronic sirens (`dlc_serversideaudio/blaze_us_electronic.awc`) by **Easzy**, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from the Freesound pack
