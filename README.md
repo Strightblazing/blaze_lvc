@@ -139,7 +139,8 @@ For vehicles whose lights are built on extras (sirens parented to extras). Blaze
 - **Buttons** on numpad 1-9 toggle an extra (plus `linkedExtras` with it, `oppositeExtras` the other way, and
   `offExtras` off). They show at the bottom of the screen in green, blue, red or amber. A button with
   `requiredExtras` only shows while those extras are on. `repair = true` lets switching it repair the vehicle.
-- **Stages**: numpad 0 cycles, numpad + / - go up and down through `stages.stageKeys` (one button on at a time).
+- **Stages**: numpad 0 cycles, numpad + / - go up and down through every light button the vehicle shows (one on at a
+  time, then off); `cycleAllButtons = false` steps only through the setup's `stages.stageKeys`.
   Going up from off switches the emergency lights on, going back to off switches them off
   (`Config.Lights.stagesControlLights`). `defaultStages` switches buttons on or off when the lights come on.
 - **Automatic**: park pattern (lights on and stopped, with `useSync` to restart nearby parked vehicles' flash

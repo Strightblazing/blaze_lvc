@@ -144,6 +144,7 @@ Config.Lights = {
     hud          = true,   -- show the vehicle's light buttons at the bottom of the screen
     speedUnit    = 'mph',  -- 'mph' or 'kmh' (park speed here, brake speedThreshold in setups)
     stagesControlLights = true, -- a stage switches the emergency lights on; stage off switches them off
+    cycleAllButtons = true, -- numpad 0 / + / - step through every light button (false = only the setup's stageKeys)
     keys = {               -- default keys (players can rebind them in GTA settings > Key Bindings > FiveM)
         buttons = true,    -- numpad 1-9 for buttons 1-9 (false = no default keys)
         cycle = 'NUMPAD0', up = 'ADD', down = 'SUBTRACT',

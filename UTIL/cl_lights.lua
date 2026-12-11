@@ -210,8 +210,23 @@ local function SetButton(b, on)
 	end
 end
 
+--[[What the cycle / up / down keys step through: every button the vehicle shows, in key order
+	(Config.Lights.cycleAllButtons, default), or only the setup's stages.stageKeys.]]
+local function CycleKeys()
+	if cfg.cycleAllButtons == false then
+		return StageKeys()
+	end
+	local keys = { }
+	for key = 1, 9 do
+		if buttons[key] and Usable(buttons[key]) then
+			keys[#keys + 1] = key
+		end
+	end
+	return keys
+end
+
 local function CurrentStage()
-	local keys = StageKeys()
+	local keys = CycleKeys()
 	for i = #keys, 1, -1 do
 		local b = buttons[keys[i]]
 		if b and base[b.extra] then
@@ -535,7 +550,7 @@ for key = 1, 9 do
 end
 
 local function SetStage(n)
-	local keys = StageKeys()
+	local keys = CycleKeys()
 	if #keys == 0 then
 		HUD:ShowNotification('~b~Blaze LVC~s~: this vehicle has no light stages.', true)
 		return
@@ -564,7 +579,7 @@ end
 
 RegisterCommand('blvc_stage', function()
 	if not CanUse() then return end
-	local keys = StageKeys()
+	local keys = CycleKeys()
 	SetStage((CurrentStage() + 1) % (#keys + 1))
 end)
 RegisterCommand('blvc_stage_up', function()
