@@ -86,6 +86,7 @@ local driving = false   -- you are in the driver seat
 local base = { }        -- extra -> normal state (buttons / stages); only extras that exist
 local repair = { }      -- extra -> repair the vehicle when it is switched (button option)
 local buttons = { }     -- key (1-9) -> button
+local primary = { }     -- extra -> true when it is a button's own extra
 local lights_were = false
 local stopped_since = nil
 local parked = false
@@ -121,7 +122,7 @@ end
 
 --[[Extras that some feature switches on and no button controls start off (not left on from last time).]]
 local function Collect(vehicle)
-	base, repair, buttons = { }, { }, { }
+	base, repair, buttons, primary = { }, { }, { }, { }
 	local in_button, auto_on, all = { }, { }, { }
 	local function Note(list, set)
 		for _, id in ipairs(List(list)) do
@@ -135,10 +136,11 @@ local function Collect(vehicle)
 	for _, b in ipairs(List(setup.buttons)) do
 		if type(b) == 'table' and type(b.key) == 'number' and type(b.extra) == 'number' then
 			buttons[b.key] = b
+			primary[b.extra] = true
 			Note({ b.extra }, in_button)
 			Note(b.linkedExtras, in_button)
 			Note(b.oppositeExtras, in_button)
-			Note(b.offExtras, in_button)
+			Note(b.offExtras)	-- held off only while the button is on
 			if b.repair == true then
 				repair[b.extra] = true
 				for _, id in ipairs(List(b.linkedExtras)) do repair[id] = true end
@@ -198,7 +200,13 @@ local function SetButton(b, on)
 	SetBase(b.linkedExtras, on)
 	SetBase(b.oppositeExtras, not on)
 	if on then
-		SetBase(b.offExtras, false)
+		-- another button's extra in offExtras: that button goes off. Other offExtras are only held off
+		-- while this button is on (see Tick), so they come back when it goes off.
+		for _, id in ipairs(List(b.offExtras)) do
+			if primary[id] and base[id] ~= nil then
+				base[id] = false
+			end
+		end
 	end
 end
 
@@ -328,6 +336,19 @@ local function Tick(vehicle)
 			park_synced = true
 			ParkSync(vehicle)
 		end
+	elseif type(pk) == 'table' and pk.usePark == true and lights then
+		-- moving with the lights on: the driving pattern
+		Force(pk.pExtras, false)
+		Force(pk.dExtras, true)
+	end
+
+	-- a button that is on holds its offExtras off (e.g. a pattern button over the driving / park pattern)
+	for _, b in pairs(buttons) do
+		if base[b.extra] then
+			for _, id in ipairs(List(b.offExtras)) do
+				if not primary[id] then Force({ id }, false) end
+			end
+		end
 	end
 
 	-- brake: while braking, and while stopped below the brake speed (like real brake lights)
@@ -416,7 +437,7 @@ end
 ---------------------------------------------------------------------
 local function Leave()
 	cur, setup, driving = nil, nil, false
-	base, repair, buttons = { }, { }, { }
+	base, repair, buttons, primary = { }, { }, { }, { }
 	stopped_since, parked, park_synced = nil, false, false
 	rev_until, reversing, horn_down, horn_up, horn_on = 0, false, nil, nil, false
 	stage_now = 0
@@ -569,4 +590,30 @@ end)
 --[[exports.blaze_lvc:GetLightSetup(vehicle) -> the setup Blaze LVC uses for that vehicle (or nil)]]
 exports('GetLightSetup', function(vehicle)
 	return vehicle and DoesEntityExist(vehicle) and SetupFor(vehicle) or nil
+end)
+
+---------------------------------------------------------------------
+-- LIGHT BAR POSITION AND SIZE (HUD move mode: drag it, mouse wheel resizes it), saved per player
+---------------------------------------------------------------------
+local LIGHT_HUD_KVP = 'blaze_lvc_light_hud'
+
+RegisterNUICallback('lights:saveHud', function(data, cb)
+	if type(data) == 'table' then
+		SetResourceKvp(LIGHT_HUD_KVP, json.encode({
+			moved = data.moved == true,
+			left = tonumber(data.left) or 0,
+			top = tonumber(data.top) or 0,
+			scale = tonumber(data.scale) or 1,
+		}))
+	end
+	cb('ok')
+end)
+
+CreateThread(function()
+	Wait(1000)	-- the HUD page has loaded
+	local saved = GetResourceKvpString(LIGHT_HUD_KVP)
+	local ok, hud = pcall(json.decode, saved or '')
+	if ok and type(hud) == 'table' then
+		SendNUIMessage({ _type = 'lights:setHud', hud = hud })
+	end
 end)

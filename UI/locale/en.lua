@@ -34,7 +34,7 @@ local Translations = {
 		profile_nil_table_console = '^1LVC(%{ver}) ERROR: %{tbl} attempted to get profile from nil table. This is typically caused by an invalid character or missing { } brace in SIRENS.lua. (https://git.io/JDVhK)',
 	},
 	info = {
-		hud_move_start = 'Click and drag the HUD anywhere on the screen. Backspace, Enter or right-click to save. Esc to cancel.',
+		hud_move_start = 'Drag the siren box and the light buttons anywhere on the screen, mouse wheel over one resizes it. Backspace, Enter or right-click to save. Esc to cancel.',
 		hud_move_saved = 'HUD position saved.',
 		hud_move_cancelled = 'HUD move cancelled.',
 		locked = 'Siren Control Box: ~r~Locked',
@@ -110,7 +110,7 @@ local Translations = {
 		--------------------
 		hud_enabled_desc = 'Toggles whether HUD is displayed. Requires GTA V HUD to be enabled.',
 		hud_move_mode = 'Move Mode',
-		hud_move_mode_desc = 'Move the HUD on screen. ~g~Backspace~s~, ~g~Enter~s~ or ~g~right-click~s~ saves, ~r~Esc~s~ cancels.',
+		hud_move_mode_desc = 'Move and resize (mouse wheel) the HUD and light buttons. ~g~Backspace~s~, ~g~Enter~s~ or ~g~right-click~s~ saves, ~r~Esc~s~ cancels.',
 		hud_scale = 'Scale',
 		hud_scale_desc = 'Change the size of the HUD (20% to 200%). Saved right away.',
 		hud_backlight = 'Backlight',

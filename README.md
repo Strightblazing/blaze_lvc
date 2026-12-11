@@ -151,7 +151,8 @@ Only vehicles with a setup are touched. A setup comes from `Config.Lights.vehicl
 `ulc.lua` file many vehicle packs ship, which Blaze LVC reads from every running resource (turn off with
 `readUlcFiles = false`). Your own setup in `config.lua` wins. The format is the same as `ulc.lua`, so a block can be
 copied over; `config.lua` has an example of every option. Players can rebind every key in GTA's settings >
-Key Bindings > FiveM. `exports.blaze_lvc:GetLightSetup(vehicle)` returns the setup a vehicle uses.
+Key Bindings > FiveM. The light buttons bar moves and resizes in the HUD Move Mode (drag it, mouse wheel over it to resize),
+like the siren box; each player's layout is saved. `exports.blaze_lvc:GetLightSetup(vehicle)` returns the setup a vehicle uses.
 
 This replaces LVC's old Extra Integration and Extra Controls plugins and the old `Config.LightStages`.
 

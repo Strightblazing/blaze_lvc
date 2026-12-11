@@ -45,9 +45,47 @@ const backup =
 
 
 // Blaze LVC: light buttons (Config.Lights). buttons = [{ key, label, color, on }] or false to hide.
+//	In HUD move mode the bar shows (a sample if you are not in such a vehicle): drag it to move it,
+//	mouse wheel over it to resize it. The siren box resizes with the mouse wheel too.
 const LIGHT_COLORS = { green: 1, blue: 1, red: 1, amber: 1 };
+const LIGHT_SAMPLE = [
+	{ key: 1, label: "Stage 1", color: "amber", on: true },
+	{ key: 2, label: "Stage 2", color: "blue", on: false },
+	{ key: 3, label: "Stage 3", color: "red", on: false },
+];
+var lightBox = document.getElementById("lightbox");
+var lightButtons = false;
+var light = { moved: false, left: 0, top: 0, scale: 1 };
+var lightStart = null;
+var sirenScaleStart = null;
+
+function applyLight() {
+	if ( light.moved ) {
+		lightBox.style.left = light.left + "px";
+		lightBox.style.top = light.top + "px";
+		lightBox.style.bottom = "auto";
+		lightBox.style.transformOrigin = "left top";
+		lightBox.style.transform = "scale(" + light.scale + ")";
+	} else {
+		lightBox.style.left = "50%";
+		lightBox.style.top = "auto";
+		lightBox.style.bottom = "1.2%";
+		lightBox.style.transformOrigin = "center bottom";
+		lightBox.style.transform = "translateX(-50%) scale(" + light.scale + ")";
+	}
+}
+
 function setLightButtons(buttons) {
-	var box = document.getElementById("lightbox");
+	lightButtons = buttons;
+	renderLights();
+}
+
+function renderLights() {
+	var buttons = lightButtons;
+	if ( (!buttons || !buttons.length) && moveStart != null ) {
+		buttons = LIGHT_SAMPLE;
+	}
+	var box = lightBox;
 	box.textContent = "";
 	if (!buttons || !buttons.length) {
 		box.style.display = "none";
@@ -73,6 +111,13 @@ window.addEventListener('message', function(event) {
 		playSound(event.data.file, event.data.volume);
 	}else if ( type == "lights:set" ) {
 		setLightButtons(event.data.buttons);
+	}else if ( type == "lights:setHud" ) {
+		var d = event.data.hud || {};
+		light.moved = d.moved === true;
+		light.left = Number(d.left) || 0;
+		light.top = Number(d.top) || 0;
+		light.scale = Math.min(2.5, Math.max(0.4, Number(d.scale) || 1));
+		applyLight();
 	}else if ( type == "setResourceName" ) {
 		resourceName = event.data.name
 	}else if (type == "hud:setItemState") {
@@ -156,10 +201,16 @@ window.addEventListener('message', function(event) {
 		{}
 	}else if ( type == "hud:moveStart" ){
 		moveStart = { left: elements.sirenbox.style.left, top: elements.sirenbox.style.top };
+		lightStart = Object.assign({}, light);
+		sirenScaleStart = scale;
 		keysDown = {};
+		renderLights();
 	}else if ( type == "hud:resetPosition" ){
 		elements.sirenbox.style.left = backup.left;
 		elements.sirenbox.style.top = backup.top;
+		light.moved = false;
+		applyLight();
+		sendData( "lights:saveHud", light );
 	}
 });
 
@@ -171,19 +222,68 @@ var moveStart = null;
 var keysDown = {};
 
 function saveMove() {
-	sendData( "hud:setHudPositon", { left: elements.sirenbox.style.left, top: elements.sirenbox.style.top } );
+	sendData( "hud:setHudPositon", { left: elements.sirenbox.style.left, top: elements.sirenbox.style.top, scale: scale } );
+	sendData( "lights:saveHud", light );
 	sendData( "hud:setMoveState", { state: false, saved: true } );
 	moveStart = null;
+	renderLights();
 }
 
 function cancelMove() {
 	if ( moveStart != null ) {
 		elements.sirenbox.style.left = moveStart.left;
 		elements.sirenbox.style.top = moveStart.top;
+		if ( sirenScaleStart != null ) {
+			scale = sirenScaleStart;
+			elements.sirenbox.style.transform = "scale(" + scale + " )";
+		}
+		if ( lightStart != null ) {
+			light = lightStart;
+			applyLight();
+		}
 	}
 	sendData( "hud:setMoveState", { state: false, saved: false } );
 	moveStart = null;
+	renderLights();
 }
+
+// Mouse wheel in move mode: resize the box under the mouse
+document.addEventListener( "wheel", function( event ) {
+	if ( moveStart == null ) {
+		return;
+	}
+	var step = event.deltaY < 0 ? 0.05 : -0.05;
+	if ( lightBox.contains( event.target ) ) {
+		light.scale = Math.round( Math.min( 2.5, Math.max( 0.4, light.scale + step ) ) * 100 ) / 100;
+		applyLight();
+	} else if ( elements.sirenbox.contains( event.target ) ) {
+		scale = Math.round( Math.min( 2.0, Math.max( 0.2, scale + step ) ) * 100 ) / 100;
+		elements.sirenbox.style.transform = "scale(" + scale + " )";
+	}
+} );
+
+// Drag the light bar in move mode
+lightBox.onmousedown = function( e ) {
+	if ( moveStart == null ) {
+		return;
+	}
+	e.preventDefault();
+	var rect = lightBox.getBoundingClientRect();
+	light.moved = true;
+	light.left = rect.left;
+	light.top = rect.top;
+	applyLight();
+	var startX = e.clientX, startY = e.clientY, baseLeft = light.left, baseTop = light.top;
+	document.onmousemove = function( ev ) {
+		light.left = baseLeft + ev.clientX - startX;
+		light.top = baseTop + ev.clientY - startY;
+		applyLight();
+	};
+	document.onmouseup = function() {
+		document.onmousemove = null;
+		document.onmouseup = null;
+	};
+};
 
 $( document ).keydown( function( event ) {
 	if ( moveStart != null ) {

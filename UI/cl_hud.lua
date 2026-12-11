@@ -260,6 +260,11 @@ end
 
 --[[Callback for JS -> LUA to set HUD_pos with current position to save.]]
 RegisterNUICallback( 'hud:setHudPositon', function(data, cb)
+	if type(data) == 'table' and tonumber(data.scale) then
+		-- resized with the mouse wheel in move mode
+		HUD_scale = math.max(0.2, math.min(2.0, tonumber(data.scale)))
+		data = { left = data.left, top = data.top }
+	end
 	HUD_pos = data
 	STORAGE:SaveHUDSettings()
 	cb('ok')
