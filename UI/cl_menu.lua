@@ -311,6 +311,9 @@ local function PlayerHudSet(visible)
 	if type(PH.toggle) == 'function' then
 		return pcall(PH.toggle, visible)
 	end
+	if GetResourceState('blaze_hud') == 'started' then	-- Blaze HUD
+		return pcall(function() exports.blaze_hud:setHudVisible(visible) end)
+	end
 	local res = PH.resource
 	if not res or res == '' or GetResourceState(res) ~= 'started' then return false end
 	return pcall(function() exports[res][PH.export or 'setHudVisible'](nil, visible) end)
@@ -318,7 +321,7 @@ end
 
 local function HideHudForMenu()
 	if PH.hideWithMenu == false or hud_hidden_by_menu then return end
-	if PH.toggle == nil and PH.resource == 'element_hud' and GetResourceState('element_hud') == 'started' then
+	if PH.toggle == nil and PH.resource == 'element_hud' and GetResourceState('blaze_hud') ~= 'started' and GetResourceState('element_hud') == 'started' then
 		local ok, state = pcall(function() return exports['element_hud']:getHudState() end)
 		if ok and type(state) == 'table' and state.externallyHidden then
 			return	-- already hidden by something else

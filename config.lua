@@ -44,6 +44,7 @@ Config.UI             = 'auto'     -- notifications, text input and /lvcsetup me
 Config.PlayerHud = {
     hideWithMenu   = true,          -- hide your HUD while the siren menu is open, show it again when it closes
     showInMoveMode = true,          -- show it while moving the siren box (HUD > Move Mode), to line them up
+    -- Blaze HUD running? It is used by itself, nothing to set here.
     -- Which HUD. A resource with an export that takes true (show) / false (hide):
     resource = 'element_hud', export = 'setHudVisible',
     -- or your own function instead (true = show, false = hide), for example:
